@@ -1,5 +1,5 @@
-const CACHE_NAME = "il-mio-giardino-clean-v1";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE_NAME = "il-mio-giardino-clean-v2";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
