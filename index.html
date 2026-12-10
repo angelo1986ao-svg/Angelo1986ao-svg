@@ -89,7 +89,7 @@
     <div id="proBanner" class="banner-pro">
       <div>
         <strong style="color:var(--pro);">Piano Base (max 3 schede)</strong>
-        <div class="meta">Sblocca catalogo ampliato, ritmi per zona e stagione e diagnostico.</div>
+        <div class="meta">Sblocca 35 schede (Ulivo, Eugenia, Fico, Alloro, Lavanda...), ritmi per zona/stagione e diagnostico.</div>
       </div>
       <button id="openProBtn" class="pro-btn small" type="button">Attiva Pro</button>
     </div>
@@ -134,7 +134,7 @@
       <p class="meta">Sblocca la cura completa del tuo giardino:</p>
       <ul style="padding-left:18px; font-size:0.86rem; margin:10px 0;">
         <li>Schede illimitate (oltre il limite di 3)</li>
-        <li>Catalogo ampliato con piante, alberi, siepi e prati</li>
+        <li>Catalogo ampliato con 35 piante, alberi, siepi, prati e orto</li>
         <li>Frequenze di irrigazione calcolate su <strong>Regione + Stagione</strong> e note complete</li>
         <li>Diagnostico rapido e storico interventi</li>
       </ul>
@@ -149,7 +149,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "giardino_app_v7";
+    const STORAGE_KEY = "giardino_app_v8";
     const MAX_FREE = 3;
 
     const REGIONS = ["Sicilia", "Liguria", "Veneto", "Centro / Tirreno", "Nord (Pianura / Alpi)", "Sud & Isole"];
@@ -188,7 +188,22 @@
       menta: { Primavera: 3, Estate: 1, Autunno: 4, Inverno: 8 },
       geranio: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 10 },
       oleandro: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 15 },
-      fico_india: { Primavera: 12, Estate: 7, Autunno: 16, Inverno: 25 }
+      fico_india: { Primavera: 12, Estate: 7, Autunno: 16, Inverno: 25 },
+      pesco: { Primavera: 6, Estate: 3, Autunno: 9, Inverno: 18 },
+      albicocco: { Primavera: 6, Estate: 3, Autunno: 9, Inverno: 18 },
+      ciliegio: { Primavera: 6, Estate: 3, Autunno: 9, Inverno: 18 },
+      noce: { Primavera: 8, Estate: 4, Autunno: 12, Inverno: 20 },
+      castagno: { Primavera: 7, Estate: 4, Autunno: 11, Inverno: 18 },
+      pino: { Primavera: 8, Estate: 4, Autunno: 12, Inverno: 18 },
+      bosso: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 14 },
+      caprifoglio: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 12 },
+      rincospermo: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 11 },
+      edera: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      timo: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      origano: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      peperoncino: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 10 },
+      pomodoro: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 10 },
+      basilico: { Primavera: 2, Estate: 1, Autunno: 4, Inverno: 9 }
     };
 
     const PRESETS = {
@@ -220,7 +235,22 @@
       { id: "c_menta", name: "Menta", zone: "Mezz'ombra · Suolo fresco", water: 3, note: "Ama l'umidità costante del suolo; meglio in vaso per contenerne l'espansione." },
       { id: "c_geranio", name: "Geranio", zone: "Sole / Balcone", water: 4, note: "Fioritura abbondante con buona luce e rimozione fiori secchi." },
       { id: "c_oleandro", name: "Oleandro", zone: "Pieno sole", water: 6, note: "Rustico e fiorifero; adatto a bordure e zone calde." },
-      { id: "c_fico_india", name: "Fico d'India", zone: "Pieno sole · Suolo arido/drenante", water: 12, note: "Succulenta resistente alla siccità: pochissima acqua, zero ristagni." }
+      { id: "c_fico_india", name: "Fico d'India", zone: "Pieno sole · Suolo arido/drenante", water: 12, note: "Succulenta resistente alla siccità: pochissima acqua, zero ristagni." },
+      { id: "c_pesco", name: "Pesco", zone: "Pieno sole · Riparato", water: 6, note: "Cura della chioma, irrigazioni regolari nella fase di ingrossamento frutti." },
+      { id: "c_albicocco", name: "Albicocco", zone: "Pieno sole · Terreno drenante", water: 6, note: "Teme i ristagni al colletto; bagnature equilibrate in estate." },
+      { id: "c_ciliegio", name: "Ciliegio", zone: "Sole · Suolo profondo e drenato", water: 6, note: "Attenzione agli eccessi idrici improvvisi durante la maturazione." },
+      { id: "c_noce", name: "Noce", zone: "Pieno sole · Ampio spazio", water: 8, note: "Albero di grande sviluppo; bagnature profonde in estate." },
+      { id: "c_castagno", name: "Castagno", zone: "Sole / Mezz'ombra · Suolo fresco/acido", water: 7, note: "Preferisce terreni non calcarei e ben drenati." },
+      { id: "c_pino", name: "Pino marittimo", zone: "Pieno sole · Costiero/interno", water: 8, note: "Robusto e resistente; bagnature distanziate e profonde." },
+      { id: "c_bosso", name: "Bosso", zone: "Sole / Mezz'ombra", water: 5, note: "Ideale per bordure formali; potature ordinate e controllo parassiti." },
+      { id: "c_caprifoglio", name: "Caprifoglio", zone: "Sole / Mezz'ombra", water: 4, note: "Rampicante profumato; buon supporto e acqua regolare." },
+      { id: "c_rincospermo", name: "Rincospermo (Falso gelsomino)", zone: "Sole / Mezz'ombra", water: 4, note: "Sempreverde rampicante molto usato per pareti e ringhiere." },
+      { id: "c_edera", name: "Edera", zone: "Mezz'ombra / Ombra", water: 6, note: "Coprisuolo o rampicante resistente anche in zone meno luminose." },
+      { id: "c_timo", name: "Timo", zone: "Pieno sole · Suolo leggero", water: 6, note: "Aromatica compatta; poca acqua e ottimo drenaggio." },
+      { id: "c_origano", name: "Origano", zone: "Pieno sole · Drenante", water: 6, note: "Pianta rustica e aromatica; evita ristagni idrici." },
+      { id: "c_peperoncino", name: "Peperoncino", zone: "Pieno sole · Caldo", water: 3, note: "Ama calore e luce; acqua costante senza saturare il vaso." },
+      { id: "c_pomodoro", name: "Pomodoro", zone: "Pieno sole", water: 3, note: "Irrigazione regolare al piede evitando di bagnare troppo le foglie." },
+      { id: "c_basilico", name: "Basilico", zone: "Sole / Mezz'ombra", water: 2, note: "Richiede terreno fresco e cimatura dei fiori per prolungare le foglie." }
     ];
 
     const DIAGNOSTICS = [
@@ -256,7 +286,8 @@
       if (n.includes("rosmarin")) return "rosmarino";
       if (n.includes("uliv") || n.includes("oliv")) return "ulivo";
       if (n.includes("eugenia")) return "eugenia";
-      if (n.includes("gelsomin")) return "gelsomino";
+      if (n.includes("gelsomin") && !n.includes("falso")) return "gelsomino";
+      if (n.includes("rincosperm") || n.includes("falso gelsomin")) return "rincospermo";
       if (n.includes("agrum") || n.includes("aranci") || n.includes("mandarin")) return "agrumi";
       if (n.includes("lavand")) return "lavanda";
       if (n.includes("bougainvill")) return "bougainvillea";
@@ -273,6 +304,20 @@
       if (n.includes("ment")) return "menta";
       if (n.includes("gerani")) return "geranio";
       if (n.includes("oleandr")) return "oleandro";
+      if (n.includes("pesc")) return "pesco";
+      if (n.includes("albicocc")) return "albicocco";
+      if (n.includes("ciliegi")) return "ciliegio";
+      if (n.includes("noc")) return "noce";
+      if (n.includes("castagn")) return "castagno";
+      if (n.includes("pin")) return "pino";
+      if (n.includes("boss")) return "bosso";
+      if (n.includes("caprifogli")) return "caprifoglio";
+      if (n.includes("eder")) return "edera";
+      if (n.includes("tim")) return "timo";
+      if (n.includes("origan")) return "origano";
+      if (n.includes("peperoncin")) return "peperoncino";
+      if (n.includes("pomodor")) return "pomodoro";
+      if (n.includes("basilic")) return "basilico";
       return null;
     }
 
@@ -474,7 +519,7 @@
         : `
           <div class="card">
             <h3>🩺 Diagnostico rapido (Funzione Pro)</h3>
-            <div class="locked-box">Attiva il Piano Pro per visualizzare cause probabili e azioni consigliate per prati, foglie e piante.</div>
+            <div class="locked-box">Attiva il Piano Pro per sbloccare cause probabili e azioni consigliate.</div>
           </div>
         `;
 
@@ -486,10 +531,10 @@
             <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro ora"}</button>
           </div>
         </div>
-        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede)</h3>
+        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede pronte)</h3>
         ${CATALOG.map(c => {
-          const freq = computeDays({ name: c.name, baseWater: c.water }, state.region, state.season);
           if (state.isPro) {
+            const freq = computeDays({ name: c.name, baseWater: c.water }, state.region, state.season);
             return `
               <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -509,8 +554,8 @@
                 <span class="badge badge-base">BLOCCATO</span>
               </div>
               <div class="meta">Esposizione: ${esc(c.zone)}</div>
-              <div class="locked-box">🔒 Frequenza di irrigazione per ${esc(state.region)} · ${esc(state.season)} e note di cura disponibili con Piano Pro.</div>
-              <button class="pro-btn small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">Attiva Pro per sbloccare</button>
+              <div class="locked-box">🔒 Frequenza di irrigazione e consigli di cura nascosti: attiva Piano Pro per visualizzarli e aggiungere la scheda.</div>
+              <button class="pro-btn small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">Attiva Pro e aggiungi</button>
             </div>
           `;
         }).join("")}
