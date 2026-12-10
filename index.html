@@ -29,7 +29,7 @@
       border-bottom: 1px solid var(--border); padding: 12px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    header h1 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 6px; }
+    header h1 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
     .badge-base { background: var(--accent-soft); color: var(--accent); }
     .badge-pro { background: var(--pro-soft); color: var(--pro); }
@@ -62,14 +62,14 @@
     .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 440px; width: 100%; padding: 16px; max-height: 90vh; overflow-y: auto; }
     .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1c281e; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.84rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; }
     .toast.show { opacity: 1; }
-    .log-item { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+    .log-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>🌿 Giardino <span id="planBadge" class="badge badge-base">Base · Max 3</span></h1>
-      <div class="meta">Offline pronto · Locale</div>
+      <div class="meta" id="headerSub">Sicilia · Primavera</div>
     </div>
     <div class="actions">
       <button id="themeBtn" class="small" type="button">🌗 Tema</button>
@@ -80,7 +80,7 @@
   <main>
     <div class="tabs">
       <button class="tab-btn active" data-tab="garden" type="button">🌱 Le mie schede</button>
-      <button class="tab-btn" data-tab="seasons" type="button">💧 Stagioni</button>
+      <button class="tab-btn" data-tab="seasons" type="button">💧 Zona & Stagioni</button>
       <button class="tab-btn" data-tab="pro" type="button">⭐ Catalogo Pro</button>
       <button class="tab-btn" data-tab="logs" type="button">📋 Diario</button>
     </div>
@@ -115,7 +115,7 @@
         <input id="plantName" required placeholder="Es. Limone" />
         <label for="plantZone">Zona / Esposizione</label>
         <input id="plantZone" placeholder="Es. Terrazzo, Prato" />
-        <label for="plantWater">Giorni tra irrigazioni</label>
+        <label for="plantWater">Giorni base (Primavera)</label>
         <input id="plantWater" type="number" min="1" max="60" value="4" />
         <label for="plantNotes">Note di cura</label>
         <textarea id="plantNotes" placeholder="Concimazioni, potature, note..."></textarea>
@@ -133,9 +133,9 @@
       <p class="meta">Sblocca la cura completa del tuo giardino:</p>
       <ul style="padding-left:18px; font-size:0.86rem; margin:10px 0;">
         <li>Schede illimitate (oltre il limite di 3)</li>
-        <li>Catalogo completo (Ulivo, Eugenia, Gelsomino, Granignone, Agrumi, Lavanda)</li>
-        <li>Diagnostico rapido problemi</li>
-        <li>Monitoraggio e storico interventi</li>
+        <li>Catalogo completo (Ulivo, Eugenia, Gelsomino, Granignone, Agrumi, Lavanda, Bougainvillea, Ortensia)</li>
+        <li>Calcolo automatico dei giorni in base a <strong>Regione + Stagione</strong></li>
+        <li>Diagnostico rapido e storico interventi</li>
       </ul>
       <div class="actions">
         <button id="actPro" class="pro-btn" type="button">Attiva Pro (Demo)</button>
@@ -148,46 +148,157 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "giardino_app_v2";
+    const STORAGE_KEY = "giardino_app_v5";
     const MAX_FREE = 3;
 
+    const REGIONS = ["Sicilia", "Liguria", "Veneto", "Centro / Tirreno", "Nord (Pianura / Alpi)", "Sud & Isole"];
+
+    const REGION_FACTORS = {
+      "Sicilia": { Primavera: 0.85, Estate: 0.75, Autunno: 1.15, Inverno: 1.45 },
+      "Liguria": { Primavera: 0.9, Estate: 0.85, Autunno: 1.1, Inverno: 1.35 },
+      "Veneto": { Primavera: 1.0, Estate: 0.9, Autunno: 1.4, Inverno: 2.2 },
+      "Centro / Tirreno": { Primavera: 0.95, Estate: 0.8, Autunno: 1.25, Inverno: 1.75 },
+      "Nord (Pianura / Alpi)": { Primavera: 1.05, Estate: 0.9, Autunno: 1.45, Inverno: 2.3 },
+      "Sud & Isole": { Primavera: 0.85, Estate: 0.75, Autunno: 1.2, Inverno: 1.55 }
+    };
+
+    const SEASON_RULES = {
+      limone: { Primavera: 4, Estate: 2, Autunno: 5, Inverno: 8 },
+      granignone: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 14 },
+      rosmarino: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      ulivo: { Primavera: 10, Estate: 5, Autunno: 14, Inverno: 21 },
+      eugenia: { Primavera: 5, Estate: 2, Autunno: 6, Inverno: 10 },
+      gelsomino: { Primavera: 4, Estate: 2, Autunno: 5, Inverno: 9 },
+      agrumi: { Primavera: 5, Estate: 2, Autunno: 6, Inverno: 10 },
+      lavanda: { Primavera: 7, Estate: 4, Autunno: 9, Inverno: 15 },
+      bougainvillea: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 12 },
+      ortensia: { Primavera: 3, Estate: 1, Autunno: 4, Inverno: 7 }
+    };
+
     const PRESETS = {
-      limone: { name: "Limone", zone: "Terrazzo soleggiato", water: 4, notes: "Pieno sole, terreno drenato, irrigare quando asciutto." },
-      granignone: { name: "Prato di Granignone", zone: "Prato soleggiato", water: 3, notes: "Cynodon dactylon: resiste a siccità e caldo, taglio regolare." },
-      rosmarino: { name: "Rosmarino", zone: "Bordura sud", water: 6, notes: "Sole diretto, resiste al secco, evitare ristagni d'acqua." }
+      limone: { name: "Limone", zone: "Terrazzo soleggiato", water: 4, notes: "Pieno sole, terreno drenato. Ritmo calibrato su zona e stagione." },
+      granignone: { name: "Prato di Granignone", zone: "Prato soleggiato", water: 3, notes: "Molto attivo col caldo estivo; rallenta o va in dormienza col freddo." },
+      rosmarino: { name: "Rosmarino", zone: "Bordura sud", water: 6, notes: "Resiste al secco; evitare ristagni d'acqua." }
     };
 
     const CATALOG = [
-      { name: "Ulivo", zone: "Pieno sole", water: 10, note: "Terreno drenato, potatura periodica, acqua mirata nel caldo." },
-      { name: "Siepe di Eugenia", zone: "Sole / Mezz'ombra", water: 5, note: "Tagli regolari in crescita, controlla germogli." },
-      { name: "Gelsomino", zone: "Sole / Mezz'ombra", water: 4, note: "Sostegno rampicante, potare post fioritura." },
-      { name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza estiva, rallenta col freddo." },
-      { name: "Agrumi (Arancio/Mandarino)", zone: "Sole", water: 5, note: "Concime specifico, irrigare bene evitando ristagni." },
-      { name: "Lavanda", zone: "Pieno sole", water: 7, note: "Drenaggio massimo, potare dopo la fioritura." }
+      { id: "c_ulivo", name: "Ulivo", zone: "Pieno sole", water: 10, note: "Terreno drenato, potatura periodica, acqua mirata." },
+      { id: "c_eugenia", name: "Siepe di Eugenia", zone: "Sole / Mezz'ombra", water: 5, note: "Tagli regolari in crescita; attenzione a germogli." },
+      { id: "c_gelsomino", name: "Gelsomino", zone: "Sole / Mezz'ombra", water: 4, note: "Sostegno rampicante, potare post fioritura." },
+      { id: "c_granignone", name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza al caldo estivo; sensibile al freddo intenso." },
+      { id: "c_agrumi", name: "Agrumi (Arancio/Mandarino)", zone: "Sole", water: 5, note: "Concime specifico, irrigare a fondo evitando ristagni." },
+      { id: "c_lavanda", name: "Lavanda", zone: "Pieno sole", water: 7, note: "Drenaggio massimo, poca acqua nei periodi freddi." },
+      { id: "c_bougainvillea", name: "Bougainvillea", zone: "Pieno sole", water: 5, note: "Molta luce e acqua moderata per stimolare i fiori." },
+      { id: "c_ortensia", name: "Ortensia", zone: "Mezz'ombra", water: 3, note: "Teme il sole cocente estivo; mantieni fresco il substrato." }
     ];
 
     const DIAGNOSTICS = [
-      { s: "Prato ingiallito / chiazze", c: "Dormienza freddo, carenza d'acqua o taglio eccessivo.", a: "Regola l'altezza di taglio, irriga al mattino presto." },
-      { s: "Foglie gialle o caduta", c: "Ristagno radicale o carenza di nutrienti.", a: "Verifica che il terreno sia asciutto prima di bagnare." }
+      { s: "Prato ingiallito / chiazze", c: "Freddo invernale (specie al Nord), carenza idrica estiva o taglio basso.", a: "Regola taglio e irrigazione in base a zona e stagione." },
+      { s: "Foglie gialle o caduta", c: "Ristagno idrico, sbalzi termici o carenze nutritive.", a: "Controlla drenaggio e umidità del suolo prima di irrigare." }
     ];
 
     const defState = {
-      isPro: false, dark: false, season: "Primavera",
+      isPro: false,
+      dark: false,
+      region: "Sicilia",
+      season: "Primavera",
       plants: [
-        { id: "1", name: "Limone", zone: "Terrazzo", waterDays: 4, last: todayIso(), notes: "Sole e drenaggio curato." },
-        { id: "2", name: "Prato di Granignone", zone: "Prato soleggiato", waterDays: 3, last: todayIso(), notes: "Resiste a caldo e siccità." }
+        { id: "1", name: "Limone", zone: "Terrazzo", baseWater: 4, waterDays: 4, last: todayIso(), notes: "Sole e drenaggio curato." },
+        { id: "2", name: "Prato di Granignone", zone: "Prato soleggiato", baseWater: 3, waterDays: 3, last: todayIso(), notes: "Resiste a caldo e siccità." },
+        { id: "3", name: "Rosmarino", zone: "Bordura sud", baseWater: 6, waterDays: 6, last: todayIso(), notes: "Terreno drenante senza ristagni." }
       ],
-      logs: [{ id: "l1", date: todayIso(), text: "Applicazione avviata." }]
+      logs: [{ id: "l1", date: todayIso(), text: "Applicazione avviata (Sicilia · Primavera)." }]
     };
 
     let state = loadState();
 
     function todayIso() { return new Date().toISOString().slice(0, 10); }
 
+    function matchRuleKey(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("limon")) return "limone";
+      if (n.includes("granignon") || n.includes("gramign") || n.includes("prato")) return "granignone";
+      if (n.includes("rosmarin")) return "rosmarino";
+      if (n.includes("uliv") || n.includes("oliv")) return "ulivo";
+      if (n.includes("eugenia") || n.includes("siep")) return "eugenia";
+      if (n.includes("gelsomin")) return "gelsomino";
+      if (n.includes("agrum") || n.includes("aranci") || n.includes("mandarin")) return "agrumi";
+      if (n.includes("lavand")) return "lavanda";
+      if (n.includes("bougainvill")) return "bougainvillea";
+      if (n.includes("ortensi")) return "ortensia";
+      return null;
+    }
+
+    function computeDays(plant, region, season) {
+      const key = matchRuleKey(plant.name);
+      const baseSeasonDays = (key && SEASON_RULES[key] && SEASON_RULES[key][season])
+        ? SEASON_RULES[key][season]
+        : (() => {
+            const b = Math.max(1, Number(plant.baseWater || plant.waterDays || 4));
+            if (season === "Estate") return Math.max(1, Math.round(b * 0.5));
+            if (season === "Autunno") return Math.max(2, Math.round(b * 1.4));
+            if (season === "Inverno") return Math.max(3, Math.round(b * 2.2));
+            return b;
+          })();
+
+      const rMap = REGION_FACTORS[region] || REGION_FACTORS["Sicilia"];
+      const factor = rMap[season] || 1;
+      const minDays = (season === "Estate" && (key === "granignone" || key === "ortensia")) ? 1 : 1;
+      return Math.max(minDays, Math.round(baseSeasonDays * factor));
+    }
+
+    function formatFrequencyLabel(days) {
+      if (days <= 1) return "Ogni giorno (1 volta al giorno)";
+      if (days === 2) return "Ogni 2 giorni (3-4 volte a settimana)";
+      if (days === 3) return "Ogni 3 giorni (2-3 volte a settimana)";
+      if (days <= 5) return `Ogni ${days} giorni (~2 volte a settimana)`;
+      if (days <= 8) return `Ogni ${days} giorni (~1 volta a settimana)`;
+      return `Ogni ${days} giorni (diradato)`;
+    }
+
+    function regionSeasonNote(region, season) {
+      if (region === "Sicilia") {
+        if (season === "Estate") return "In Sicilia in estate il caldo è forte e prolungato: irriga presto al mattino o a sera e controlla spesso vasi e prato.";
+        if (season === "Inverno") return "In Sicilia l'inverno è più mite rispetto al Nord, ma resta vigile su umidità e drenaggio.";
+        return `In Sicilia in ${season.toLowerCase()} i ritmi sono calibrati sul clima mediterraneo locale.`;
+      }
+      if (region === "Liguria") {
+        if (season === "Estate") return "In Liguria in estate sole e ventilazione asciugano i vasi: mantieni irrigazioni costanti senza ristagni.";
+        if (season === "Inverno") return "In Liguria il clima costiero resta relativamente dolce in inverno, con frequenze comunque diradate.";
+        return `In Liguria in ${season.toLowerCase()} le frequenze tengono conto del clima costiero/collinare.`;
+      }
+      if (region === "Veneto") {
+        if (season === "Inverno") return "In Veneto in inverno il freddo riduce molto i consumi idrici: irriga solo quando serve e senza ristagni.";
+        if (season === "Estate") return "In Veneto in estate caldo e afa richiedono controlli frequenti su prato e piante in vaso.";
+        return `In Veneto in ${season.toLowerCase()} i giorni si adattano all'andamento stagionale della zona.`;
+      }
+      return `In ${region} durante ${season} le frequenze si adattano automaticamente alle condizioni tipiche della zona.`;
+    }
+
+    function syncAllPlants() {
+      state.plants.forEach(p => {
+        if (!p.baseWater) p.baseWater = Number(p.waterDays || 4);
+        p.waterDays = computeDays(p, state.region, state.season);
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...structuredClone(defState), ...JSON.parse(raw) } : structuredClone(defState);
+        if (!raw) return structuredClone(defState);
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...structuredClone(defState),
+          ...parsed,
+          region: REGIONS.includes(parsed.region) ? parsed.region : defState.region,
+          plants: Array.isArray(parsed.plants) ? parsed.plants : structuredClone(defState.plants),
+          logs: Array.isArray(parsed.logs) ? parsed.logs : structuredClone(defState.logs)
+        };
+        merged.plants.forEach(p => {
+          if (!p.baseWater) p.baseWater = Number(p.waterDays || 4);
+          p.waterDays = computeDays(p, merged.region, merged.season);
+        });
+        return merged;
       } catch (e) { return structuredClone(defState); }
     }
 
@@ -199,12 +310,12 @@
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
       clearTimeout(showToast._tm);
-      showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
+      showToast._tm = setTimeout(() => t.classList.remove("show"), 2600);
     }
 
     function addLog(text) {
-      state.logs.unshift({ id: String(Date.now()), date: todayIso(), text });
-      if (state.logs.length > 50) state.logs.length = 50;
+      state.logs.unshift({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), date: todayIso(), text });
+      if (state.logs.length > 80) state.logs.length = 80;
     }
 
     function daysSince(iso) {
@@ -218,6 +329,7 @@
       b.textContent = state.isPro ? "PRO · Illimitato" : `Base · Max ${MAX_FREE}`;
       b.className = state.isPro ? "badge badge-pro" : "badge badge-base";
 
+      document.getElementById("headerSub").textContent = `${state.region} · ${state.season}`;
       document.getElementById("proBanner").style.display = state.isPro ? "none" : "flex";
 
       renderGarden();
@@ -230,25 +342,27 @@
     function renderGarden() {
       const el = document.getElementById("tab-garden");
       if (!state.plants.length) {
-        el.innerHTML = `<div class="card"><p class="meta">Nessuna scheda presente. Aggiungine una nuova.</p></div>`;
+        el.innerHTML = `<div class="card"><p class="meta">Nessuna scheda presente. Aggiungine una nuova oppure vai su ⭐ Catalogo Pro.</p></div>`;
         return;
       }
       el.innerHTML = state.plants.map(p => {
+        const freq = computeDays(p, state.region, state.season);
+        p.waterDays = freq;
         const elapsed = daysSince(p.last);
-        const due = elapsed >= Number(p.waterDays || 4);
+        const due = elapsed >= freq;
         return `
           <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
                 <strong style="font-size:1.02rem;">${esc(p.name)}</strong>
                 <div class="meta">${esc(p.zone || "Esposizione non indicata")}</div>
               </div>
               <span class="chip" style="background:${due ? "var(--danger-soft)" : "var(--accent-soft)"}; color:${due ? "var(--danger)" : "var(--accent)"}; font-weight:bold;">
-                ${due ? "💧 Irrigare" : "✓ OK"}
+                ${due ? "💧 Irrigare ora" : `✓ Prossima tra ${Math.max(0, freq - elapsed)}g`}
               </span>
             </div>
             <div class="chips">
-              <span class="chip">Ogni ${p.waterDays} giorni</span>
+              <span class="chip"><strong>${esc(state.region)} · ${esc(state.season)}:</strong> ${esc(formatFrequencyLabel(freq))}</span>
               <span class="chip">Ultima: ${elapsed === 999 ? "mai" : elapsed + "g fa"}</span>
             </div>
             ${p.notes ? `<div class="note-box">${esc(p.notes)}</div>` : ""}
@@ -264,28 +378,34 @@
 
     function renderSeasons() {
       const el = document.getElementById("tab-seasons");
-      const advice = {
-        Primavera: "Ripresa vegetativa, potature e primi controlli.",
-        Estate: "Irriga nelle ore fresche, attenzione al sole diretto.",
-        Autunno: "Riduci l'acqua, pulisci il secco e prepara al freddo.",
-        Inverno: "Dormienza per molte piante, riduci al minimo l'acqua."
-      };
       el.innerHTML = `
         <div class="card">
+          <label for="regionSel">Dove ti trovi (Regione / Zona)</label>
+          <select id="regionSel" onchange="setRegion(this.value)">
+            ${REGIONS.map(r => `<option value="${r}" ${state.region === r ? "selected" : ""}>${r}</option>`).join("")}
+          </select>
+
           <label for="seasonSel">Stagione attiva</label>
           <select id="seasonSel" onchange="setSeason(this.value)">
             ${["Primavera", "Estate", "Autunno", "Inverno"].map(s => `<option value="${s}" ${state.season === s ? "selected" : ""}>${s}</option>`).join("")}
           </select>
-          <div class="note-box">${advice[state.season]}</div>
+
+          <div class="note-box"><strong>${esc(state.region)} · ${esc(state.season)}:</strong> ${esc(regionSeasonNote(state.region, state.season))}</div>
         </div>
         <div class="card">
-          <h3>Checklist irrigazioni</h3>
-          ${state.plants.map(p => `
-            <div class="log-item">
-              <strong>${esc(p.name)}</strong> — ${daysSince(p.last) >= p.waterDays ? "Da irrigare" : "OK"} (${daysSince(p.last)}g fa)
-              <button class="small" style="float:right;" type="button" onclick="waterPlant('${p.id}')">💧 Fatto</button>
-            </div>
-          `).join("")}
+          <h3>Piano irrigazione (${esc(state.region)} · ${esc(state.season)})</h3>
+          ${state.plants.map(p => {
+            const freq = computeDays(p, state.region, state.season);
+            return `
+              <div class="log-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                  <strong>${esc(p.name)}</strong>
+                  <div class="meta">${esc(formatFrequencyLabel(freq))} · Ultima: ${daysSince(p.last)}g fa</div>
+                </div>
+                <button class="small primary" type="button" onclick="waterPlant('${p.id}')">💧 Fatto</button>
+              </div>
+            `;
+          }).join("")}
         </div>
       `;
     }
@@ -294,12 +414,29 @@
       const el = document.getElementById("tab-pro");
       el.innerHTML = `
         <div class="card">
-          <strong>${state.isPro ? "⭐ Piano Pro Attivo" : "Piano Base (max 3 schede)"}</strong>
-          <div class="meta">Il Piano Pro sblocca il catalogo completo, schede illimitate e diagnostico problemi.</div>
+          <strong>${state.isPro ? "⭐ Piano Pro Attivo — Schede illimitate" : "Piano Base (max 3 schede)"}</strong>
+          <div class="meta">Zona attuale: <strong>${esc(state.region)}</strong> · Stagione: <strong>${esc(state.season)}</strong></div>
           <div class="actions" style="margin-top:10px;">
-            <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro"}</button>
+            <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro ora"}</button>
           </div>
         </div>
+        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede pronte)</h3>
+        ${CATALOG.map(c => {
+          const freq = computeDays({ name: c.name, baseWater: c.water }, state.region, state.season);
+          return `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${esc(c.name)}</strong>
+                <span class="badge ${state.isPro ? "badge-pro" : "badge-base"}">${state.isPro ? "PRO" : "BLOCCATO"}</span>
+              </div>
+              <div class="meta">${esc(c.zone)} · <strong>${esc(formatFrequencyLabel(freq))}</strong></div>
+              <div class="meta" style="font-size:0.82rem; margin-top:4px;">${esc(c.note)}</div>
+              <button class="${state.isPro ? "primary" : "pro-btn"} small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">
+                ${state.isPro ? "+ Aggiungi al giardino" : "Attiva Pro e aggiungi"}
+              </button>
+            </div>
+          `;
+        }).join("")}
         <div class="card">
           <h3>🩺 Diagnostico rapido</h3>
           ${DIAGNOSTICS.map(d => `
@@ -310,15 +447,6 @@
             </div>
           `).join("")}
         </div>
-        <h3>🌿 Catalogo rapido</h3>
-        ${CATALOG.map(c => `
-          <div class="card">
-            <strong>${esc(c.name)}</strong>
-            <div class="meta">${esc(c.zone)} · Ogni ${c.water}g</div>
-            <div class="meta" style="font-size:0.8rem; margin-top:4px;">${esc(c.note)}</div>
-            <button class="primary small" style="margin-top:8px;" type="button" onclick="addFromCat('${esc(c.name)}', '${esc(c.zone)}', ${c.water}, '${esc(c.note)}')">Aggiungi</button>
-          </div>
-        `).join("")}
       `;
     }
 
@@ -340,7 +468,7 @@
       const p = state.plants.find(x => x.id === id);
       if (!p) return;
       p.last = todayIso();
-      addLog(`Irrigato: ${p.name}`);
+      addLog(`Irrigato: ${p.name} (${state.region} · ${state.season})`);
       showToast("Irrigazione registrata");
       renderAll();
     };
@@ -361,32 +489,54 @@
       document.getElementById("presetSelect").value = "";
       document.getElementById("plantName").value = p.name;
       document.getElementById("plantZone").value = p.zone || "";
-      document.getElementById("plantWater").value = p.waterDays || 4;
+      document.getElementById("plantWater").value = p.baseWater || p.waterDays || 4;
       document.getElementById("plantNotes").value = p.notes || "";
       document.getElementById("plantModal").classList.add("open");
     };
 
+    window.setRegion = function(r) {
+      state.region = r;
+      syncAllPlants();
+      addLog(`Zona impostata su ${r} (${state.season}): frequenze aggiornate`);
+      showToast(`Zona ${r}: giorni di irrigazione aggiornati`);
+      renderAll();
+    };
+
     window.setSeason = function(v) {
-      state.season = v; addLog(`Stagione: ${v}`); renderAll();
+      state.season = v;
+      syncAllPlants();
+      addLog(`Stagione impostata su ${v} (${state.region}): frequenze aggiornate`);
+      showToast(`Stagione ${v}: giorni di irrigazione aggiornati`);
+      renderAll();
     };
 
     window.togglePro = function() {
       state.isPro = !state.isPro;
       if (!state.isPro && state.plants.length > MAX_FREE) state.plants = state.plants.slice(0, MAX_FREE);
       addLog(state.isPro ? "Attivato Pro" : "Disattivato Pro");
-      showToast(state.isPro ? "Piano Pro attivo" : "Tornato a Base");
+      showToast(state.isPro ? "Piano Pro attivo!" : "Tornato a Base");
       renderAll();
     };
 
-    window.addFromCat = function(name, zone, water, notes) {
-      if (!state.isPro && state.plants.length >= MAX_FREE) {
-        showToast("Limite Base raggiunto. Attiva Pro.");
-        document.getElementById("proModal").classList.add("open");
-        return;
+    window.addFromCatId = function(catId) {
+      const item = CATALOG.find(x => x.id === catId);
+      if (!item) return;
+      if (!state.isPro) {
+        state.isPro = true;
+        addLog("Attivato Pro dal catalogo");
       }
-      state.plants.push({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), name, zone, waterDays: water, last: todayIso(), notes });
-      addLog(`Aggiunto da catalogo: ${name}`);
-      showToast(`${name} aggiunto`);
+      const freq = computeDays({ name: item.name, baseWater: item.water }, state.region, state.season);
+      state.plants.push({
+        id: String(Date.now()) + Math.random().toString(36).slice(2,5),
+        name: item.name,
+        zone: item.zone,
+        baseWater: item.water,
+        waterDays: freq,
+        last: todayIso(),
+        notes: item.note
+      });
+      addLog(`Aggiunto: ${item.name} (${formatFrequencyLabel(freq)} · ${state.region} · ${state.season})`);
+      showToast(`${item.name} aggiunto (${formatFrequencyLabel(freq)})`);
       switchTab("garden");
       renderAll();
     };
@@ -404,7 +554,7 @@
 
     document.getElementById("addBtn").addEventListener("click", () => {
       if (!state.isPro && state.plants.length >= MAX_FREE) {
-        showToast("Limite Base raggiunto. Attiva Pro.");
+        showToast("Limite Base raggiunto (3 schede). Attiva Pro.");
         document.getElementById("proModal").classList.add("open");
         return;
       }
@@ -440,10 +590,14 @@
     document.getElementById("plantForm").addEventListener("submit", e => {
       e.preventDefault();
       const id = document.getElementById("editId").value;
+      const baseVal = Math.max(1, Number(document.getElementById("plantWater").value) || 4);
+      const nameVal = document.getElementById("plantName").value.trim();
+      const computedFreq = computeDays({ name: nameVal, baseWater: baseVal }, state.region, state.season);
       const data = {
-        name: document.getElementById("plantName").value.trim(),
+        name: nameVal,
         zone: document.getElementById("plantZone").value.trim(),
-        waterDays: Math.max(1, Number(document.getElementById("plantWater").value) || 4),
+        baseWater: baseVal,
+        waterDays: computedFreq,
         notes: document.getElementById("plantNotes").value.trim()
       };
       if (id) {
@@ -454,7 +608,7 @@
         addLog(`Nuova scheda: ${data.name}`);
       }
       document.getElementById("plantModal").classList.remove("open");
-      showToast("Salvato");
+      showToast(`Salvato (${formatFrequencyLabel(computedFreq)})`);
       renderAll();
     });
 
@@ -462,6 +616,7 @@
       window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
     }
 
+    syncAllPlants();
     renderAll();
   </script>
 </body>
