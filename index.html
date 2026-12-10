@@ -88,7 +88,7 @@
     <div id="proBanner" class="banner-pro">
       <div>
         <strong style="color:var(--pro);">Piano Base (max 3 schede)</strong>
-        <div class="meta">Sblocca Ulivo, Eugenia, Gelsomino, Granignone e diagnostico.</div>
+        <div class="meta">Sblocca catalogo ampliato (Ulivo, Eugenia, Fico, Alloro, Lavanda...) e diagnostico.</div>
       </div>
       <button id="openProBtn" class="pro-btn small" type="button">Attiva Pro</button>
     </div>
@@ -112,7 +112,7 @@
           <option value="rosmarino">Rosmarino</option>
         </select>
         <label for="plantName">Nome *</label>
-        <input id="plantName" required placeholder="Es. Limone" />
+        <input id="plantName" required placeholder="Es. Fico, Alloro, Salvia..." />
         <label for="plantZone">Zona / Esposizione</label>
         <input id="plantZone" placeholder="Es. Terrazzo, Prato" />
         <label for="plantWater">Giorni base (Primavera)</label>
@@ -133,7 +133,7 @@
       <p class="meta">Sblocca la cura completa del tuo giardino:</p>
       <ul style="padding-left:18px; font-size:0.86rem; margin:10px 0;">
         <li>Schede illimitate (oltre il limite di 3)</li>
-        <li>Catalogo completo (Ulivo, Eugenia, Gelsomino, Granignone, Agrumi, Lavanda, Bougainvillea, Ortensia)</li>
+        <li>Catalogo ampliato con alberi, siepi, prati, aromatiche e piante da fiore</li>
         <li>Calcolo automatico dei giorni in base a <strong>Regione + Stagione</strong></li>
         <li>Diagnostico rapido e storico interventi</li>
       </ul>
@@ -148,7 +148,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "giardino_app_v5";
+    const STORAGE_KEY = "giardino_app_v6";
     const MAX_FREE = 3;
 
     const REGIONS = ["Sicilia", "Liguria", "Veneto", "Centro / Tirreno", "Nord (Pianura / Alpi)", "Sud & Isole"];
@@ -172,7 +172,22 @@
       agrumi: { Primavera: 5, Estate: 2, Autunno: 6, Inverno: 10 },
       lavanda: { Primavera: 7, Estate: 4, Autunno: 9, Inverno: 15 },
       bougainvillea: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 12 },
-      ortensia: { Primavera: 3, Estate: 1, Autunno: 4, Inverno: 7 }
+      ortensia: { Primavera: 3, Estate: 1, Autunno: 4, Inverno: 7 },
+      fico: { Primavera: 6, Estate: 3, Autunno: 9, Inverno: 18 },
+      melograno: { Primavera: 7, Estate: 4, Autunno: 10, Inverno: 18 },
+      mandorlo: { Primavera: 8, Estate: 4, Autunno: 12, Inverno: 20 },
+      cipresso: { Primavera: 7, Estate: 3, Autunno: 10, Inverno: 16 },
+      alloro: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      photinia: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 12 },
+      pitosforo: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      vite_canadese: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 15 },
+      prato_inglese: { Primavera: 2, Estate: 1, Autunno: 3, Inverno: 7 },
+      macroterme: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 14 },
+      salvia: { Primavera: 5, Estate: 3, Autunno: 7, Inverno: 12 },
+      menta: { Primavera: 3, Estate: 1, Autunno: 4, Inverno: 8 },
+      geranio: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 10 },
+      oleandro: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 15 },
+      fico_india: { Primavera: 12, Estate: 7, Autunno: 16, Inverno: 25 }
     };
 
     const PRESETS = {
@@ -185,11 +200,26 @@
       { id: "c_ulivo", name: "Ulivo", zone: "Pieno sole", water: 10, note: "Terreno drenato, potatura periodica, acqua mirata." },
       { id: "c_eugenia", name: "Siepe di Eugenia", zone: "Sole / Mezz'ombra", water: 5, note: "Tagli regolari in crescita; attenzione a germogli." },
       { id: "c_gelsomino", name: "Gelsomino", zone: "Sole / Mezz'ombra", water: 4, note: "Sostegno rampicante, potare post fioritura." },
-      { id: "c_granignone", name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza al caldo estivo; sensibile al freddo intenso." },
+      { id: "c_granignone", name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza al caldo estivo; dormienza col freddo intenso." },
       { id: "c_agrumi", name: "Agrumi (Arancio/Mandarino)", zone: "Sole", water: 5, note: "Concime specifico, irrigare a fondo evitando ristagni." },
       { id: "c_lavanda", name: "Lavanda", zone: "Pieno sole", water: 7, note: "Drenaggio massimo, poca acqua nei periodi freddi." },
       { id: "c_bougainvillea", name: "Bougainvillea", zone: "Pieno sole", water: 5, note: "Molta luce e acqua moderata per stimolare i fiori." },
-      { id: "c_ortensia", name: "Ortensia", zone: "Mezz'ombra", water: 3, note: "Teme il sole cocente estivo; mantieni fresco il substrato." }
+      { id: "c_ortensia", name: "Ortensia", zone: "Mezz'ombra", water: 3, note: "Teme il sole cocente estivo; mantieni fresco il substrato." },
+      { id: "c_fico", name: "Fico", zone: "Pieno sole · Terreno fertile", water: 6, note: "Fruttifero robusto; acqua regolare nei mesi caldi per lo sviluppo dei frutti." },
+      { id: "c_melograno", name: "Melograno", zone: "Pieno sole · Riparato", water: 7, note: "Buona resistenza al caldo; irrigare in modo equilibrato durante la fruttificazione." },
+      { id: "c_mandorlo", name: "Mandorlo", zone: "Pieno sole · Suolo drenante", water: 8, note: "Ama il sole e teme i ristagni radicali; cure mirate in estate." },
+      { id: "c_cipresso", name: "Cipresso", zone: "Sole · Frangivento", water: 7, note: "Resistente e strutturale; bagnature profonde ma distanziate." },
+      { id: "c_alloro", name: "Alloro", zone: "Sole / Mezz'ombra", water: 6, note: "Ottimo per siepi e cucina; potature di contenimento regolari." },
+      { id: "c_photinia", name: "Photinia", zone: "Sole / Mezz'ombra", water: 5, note: "Germogli rossi decorativi; potature leggere per stimolare il colore." },
+      { id: "c_pitosforo", name: "Pitosforo", zone: "Sole / Mezz'ombra", water: 6, note: "Molto adatto a siepi costiere e urbane, tollera bene la salsedine." },
+      { id: "c_vite_canadese", name: "Vite canadese", zone: "Sole / Mezz'ombra", water: 5, note: "Rampicante veloce con bel fogliame autunnale." },
+      { id: "c_prato_inglese", name: "Prato Inglese (Festuca / Loietto)", zone: "Sole / Mezz'ombra", water: 2, note: "Tappeto fitto e verde: richiede maggiore freschezza e acqua in estate." },
+      { id: "c_macroterme", name: "Macroterme (Zoysia / Paspalum)", zone: "Pieno sole", water: 3, note: "Ottima resistenza al caldo e all'uso frequente; rallenta in inverno." },
+      { id: "c_salvia", name: "Salvia", zone: "Pieno sole · Drenante", water: 5, note: "Aromatica mediterranea: non ama terreni fradici o ristagni." },
+      { id: "c_menta", name: "Menta", zone: "Mezz'ombra · Suolo fresco", water: 3, note: "Ama l'umidità costante del suolo; meglio in vaso per contenerne l'espansione." },
+      { id: "c_geranio", name: "Geranio", zone: "Sole / Balcone", water: 4, note: "Fioritura abbondante con buona luce e rimozione fiori secchi." },
+      { id: "c_oleandro", name: "Oleandro", zone: "Pieno sole", water: 6, note: "Rustico e fiorifero; adatto a bordure e zone calde." },
+      { id: "c_fico_india", name: "Fico d'India", zone: "Pieno sole · Suolo arido/drenante", water: 12, note: "Succulenta resistente alla siccità: pochissima acqua, zero ristagni." }
     ];
 
     const DIAGNOSTICS = [
@@ -216,16 +246,32 @@
 
     function matchRuleKey(name) {
       const n = String(name || "").toLowerCase();
+      if (n.includes("fico d'india") || n.includes("fico d india") || n.includes("india")) return "fico_india";
       if (n.includes("limon")) return "limone";
-      if (n.includes("granignon") || n.includes("gramign") || n.includes("prato")) return "granignone";
+      if (n.includes("granignon") || n.includes("gramign")) return "granignone";
+      if (n.includes("inglese") || n.includes("festuca") || n.includes("loietto")) return "prato_inglese";
+      if (n.includes("macroterm") || n.includes("zoysia") || n.includes("paspalum")) return "macroterme";
+      if (n.includes("prato")) return "granignone";
       if (n.includes("rosmarin")) return "rosmarino";
       if (n.includes("uliv") || n.includes("oliv")) return "ulivo";
-      if (n.includes("eugenia") || n.includes("siep")) return "eugenia";
+      if (n.includes("eugenia")) return "eugenia";
       if (n.includes("gelsomin")) return "gelsomino";
       if (n.includes("agrum") || n.includes("aranci") || n.includes("mandarin")) return "agrumi";
       if (n.includes("lavand")) return "lavanda";
       if (n.includes("bougainvill")) return "bougainvillea";
       if (n.includes("ortensi")) return "ortensia";
+      if (n.includes("fico")) return "fico";
+      if (n.includes("melogran")) return "melograno";
+      if (n.includes("mandorl")) return "mandorlo";
+      if (n.includes("cipress")) return "cipresso";
+      if (n.includes("allor")) return "alloro";
+      if (n.includes("photini")) return "photinia";
+      if (n.includes("pitosfor")) return "pitosforo";
+      if (n.includes("vite")) return "vite_canadese";
+      if (n.includes("salvi")) return "salvia";
+      if (n.includes("ment")) return "menta";
+      if (n.includes("gerani")) return "geranio";
+      if (n.includes("oleandr")) return "oleandro";
       return null;
     }
 
@@ -243,8 +289,7 @@
 
       const rMap = REGION_FACTORS[region] || REGION_FACTORS["Sicilia"];
       const factor = rMap[season] || 1;
-      const minDays = (season === "Estate" && (key === "granignone" || key === "ortensia")) ? 1 : 1;
-      return Math.max(minDays, Math.round(baseSeasonDays * factor));
+      return Math.max(1, Math.round(baseSeasonDays * factor));
     }
 
     function formatFrequencyLabel(days) {
