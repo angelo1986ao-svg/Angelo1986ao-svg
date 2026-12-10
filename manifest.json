@@ -1,20 +1,41 @@
 {
+  "id": "/Angelo1986ao-svg/",
   "name": "Il Mio Giardino - Diario & Promemoria",
   "short_name": "Il Mio Giardino",
-  "description": "Diario e promemoria per gestire irrigazioni, stagioni e interventi su piante, prati e alberi, con piano base fino a 3 schede e funzioni Pro.",
+  "description": "Gestione di piante, prati e siepi con frequenze di irrigazione calcolate in base alla tua regione e alla stagione.",
+  "lang": "it",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f4f7f2",
   "theme_color": "#2e6f40",
-  "lang": "it",
+  "categories": ["lifestyle", "utilities"],
   "icons": [
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
