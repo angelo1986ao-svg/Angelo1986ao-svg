@@ -55,6 +55,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
     .chip { font-size: 0.76rem; padding: 3px 7px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); }
     .note-box { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 0.84rem; }
+    .locked-box { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--pro-soft); font-size: 0.82rem; color: var(--pro); }
     label { display: block; font-size: 0.84rem; font-weight: 600; margin: 8px 0 4px; }
     input, select, textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
@@ -88,7 +89,7 @@
     <div id="proBanner" class="banner-pro">
       <div>
         <strong style="color:var(--pro);">Piano Base (max 3 schede)</strong>
-        <div class="meta">Sblocca catalogo ampliato (Ulivo, Eugenia, Fico, Alloro, Lavanda...) e diagnostico.</div>
+        <div class="meta">Sblocca catalogo ampliato, ritmi per zona e stagione e diagnostico.</div>
       </div>
       <button id="openProBtn" class="pro-btn small" type="button">Attiva Pro</button>
     </div>
@@ -133,8 +134,8 @@
       <p class="meta">Sblocca la cura completa del tuo giardino:</p>
       <ul style="padding-left:18px; font-size:0.86rem; margin:10px 0;">
         <li>Schede illimitate (oltre il limite di 3)</li>
-        <li>Catalogo ampliato con alberi, siepi, prati, aromatiche e piante da fiore</li>
-        <li>Calcolo automatico dei giorni in base a <strong>Regione + Stagione</strong></li>
+        <li>Catalogo ampliato con piante, alberi, siepi e prati</li>
+        <li>Frequenze di irrigazione calcolate su <strong>Regione + Stagione</strong> e note complete</li>
         <li>Diagnostico rapido e storico interventi</li>
       </ul>
       <div class="actions">
@@ -148,7 +149,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "giardino_app_v6";
+    const STORAGE_KEY = "giardino_app_v7";
     const MAX_FREE = 3;
 
     const REGIONS = ["Sicilia", "Liguria", "Veneto", "Centro / Tirreno", "Nord (Pianura / Alpi)", "Sud & Isole"];
@@ -457,41 +458,63 @@
 
     function renderPro() {
       const el = document.getElementById("tab-pro");
+      const diagSection = state.isPro
+        ? `
+          <div class="card">
+            <h3>🩺 Diagnostico rapido</h3>
+            ${DIAGNOSTICS.map(d => `
+              <div class="log-item">
+                <strong>${esc(d.s)}</strong>
+                <div class="meta">Causa: ${esc(d.c)}</div>
+                <div class="meta">Azione: ${esc(d.a)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `
+        : `
+          <div class="card">
+            <h3>🩺 Diagnostico rapido (Funzione Pro)</h3>
+            <div class="locked-box">Attiva il Piano Pro per visualizzare cause probabili e azioni consigliate per prati, foglie e piante.</div>
+          </div>
+        `;
+
       el.innerHTML = `
         <div class="card">
           <strong>${state.isPro ? "⭐ Piano Pro Attivo — Schede illimitate" : "Piano Base (max 3 schede)"}</strong>
-          <div class="meta">Zona attuale: <strong>${esc(state.region)}</strong> · Stagione: <strong>${esc(state.season)}</strong></div>
+          <div class="meta">${state.isPro ? `Zona attuale: <strong>${esc(state.region)}</strong> · Stagione: <strong>${esc(state.season)}</strong>` : "Attiva il Piano Pro per sbloccare frequenze stagionali, note di cura complete, diagnostico e inserimento dal catalogo."}</div>
           <div class="actions" style="margin-top:10px;">
             <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro ora"}</button>
           </div>
         </div>
-        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede pronte)</h3>
+        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede)</h3>
         ${CATALOG.map(c => {
           const freq = computeDays({ name: c.name, baseWater: c.water }, state.region, state.season);
+          if (state.isPro) {
+            return `
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong>${esc(c.name)}</strong>
+                  <span class="badge badge-pro">PRO</span>
+                </div>
+                <div class="meta">${esc(c.zone)} · <strong>${esc(formatFrequencyLabel(freq))}</strong></div>
+                <div class="meta" style="font-size:0.82rem; margin-top:4px;">${esc(c.note)}</div>
+                <button class="primary small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">+ Aggiungi al giardino</button>
+              </div>
+            `;
+          }
           return `
             <div class="card">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <strong>${esc(c.name)}</strong>
-                <span class="badge ${state.isPro ? "badge-pro" : "badge-base"}">${state.isPro ? "PRO" : "BLOCCATO"}</span>
+                <span class="badge badge-base">BLOCCATO</span>
               </div>
-              <div class="meta">${esc(c.zone)} · <strong>${esc(formatFrequencyLabel(freq))}</strong></div>
-              <div class="meta" style="font-size:0.82rem; margin-top:4px;">${esc(c.note)}</div>
-              <button class="${state.isPro ? "primary" : "pro-btn"} small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">
-                ${state.isPro ? "+ Aggiungi al giardino" : "Attiva Pro e aggiungi"}
-              </button>
+              <div class="meta">Esposizione: ${esc(c.zone)}</div>
+              <div class="locked-box">🔒 Frequenza di irrigazione per ${esc(state.region)} · ${esc(state.season)} e note di cura disponibili con Piano Pro.</div>
+              <button class="pro-btn small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">Attiva Pro per sbloccare</button>
             </div>
           `;
         }).join("")}
-        <div class="card">
-          <h3>🩺 Diagnostico rapido</h3>
-          ${DIAGNOSTICS.map(d => `
-            <div class="log-item">
-              <strong>${esc(d.s)}</strong>
-              <div class="meta">Causa: ${esc(d.c)}</div>
-              <div class="meta">Azione: ${esc(d.a)}</div>
-            </div>
-          `).join("")}
-        </div>
+        ${diagSection}
       `;
     }
 
