@@ -33,5 +33,436 @@
     .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
     .badge-base { background: var(--accent-soft); color: var(--accent); }
     .badge-pro { background: var(--pro-soft); color: var(--pro); }
-    .actions { display: flex; gap: 6px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     button {
+      font: inherit; cursor: pointer; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); border-radius: 10px;
+      padding: 7px 11px; font-weight: 600;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.pro-btn { background: var(--pro); border-color: var(--pro); color: #111; }
+    button.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    button.small { padding: 5px 9px; font-size: 0.82rem; border-radius: 8px; }
+    main { max-width: 680px; margin: 0 auto; padding: 12px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .banner-pro {
+      background: var(--pro-soft); border: 1px solid var(--pro); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .meta { color: var(--muted); font-size: 0.84rem; margin-top: 2px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chip { font-size: 0.76rem; padding: 3px 7px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); }
+    .note-box { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 0.84rem; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin: 8px 0 4px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 440px; width: 100%; padding: 16px; max-height: 90vh; overflow-y: auto; }
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1c281e; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 0.84rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; }
+    .toast.show { opacity: 1; }
+    .log-item { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🌿 Giardino <span id="planBadge" class="badge badge-base">Base · Max 3</span></h1>
+      <div class="meta">Offline pronto · Locale</div>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" class="small" type="button">🌗 Tema</button>
+      <button id="addBtn" class="primary small" type="button">+ Nuova scheda</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="garden" type="button">🌱 Le mie schede</button>
+      <button class="tab-btn" data-tab="seasons" type="button">💧 Stagioni</button>
+      <button class="tab-btn" data-tab="pro" type="button">⭐ Catalogo Pro</button>
+      <button class="tab-btn" data-tab="logs" type="button">📋 Diario</button>
+    </div>
+
+    <div id="proBanner" class="banner-pro">
+      <div>
+        <strong style="color:var(--pro);">Piano Base (max 3 schede)</strong>
+        <div class="meta">Sblocca Ulivo, Eugenia, Gelsomino, Granignone e diagnostico.</div>
+      </div>
+      <button id="openProBtn" class="pro-btn small" type="button">Attiva Pro</button>
+    </div>
+
+    <section id="tab-garden"></section>
+    <section id="tab-seasons" style="display:none;"></section>
+    <section id="tab-pro" style="display:none;"></section>
+    <section id="tab-logs" style="display:none;"></section>
+  </main>
+
+  <div id="plantModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;" id="modalTitle">Nuova scheda</h3>
+      <form id="plantForm">
+        <input type="hidden" id="editId" />
+        <label for="presetSelect">Preset rapido</label>
+        <select id="presetSelect">
+          <option value="">-- Seleziona --</option>
+          <option value="limone">Limone (Vaso/Terra)</option>
+          <option value="granignone">Prato di Granignone</option>
+          <option value="rosmarino">Rosmarino</option>
+        </select>
+        <label for="plantName">Nome *</label>
+        <input id="plantName" required placeholder="Es. Limone" />
+        <label for="plantZone">Zona / Esposizione</label>
+        <input id="plantZone" placeholder="Es. Terrazzo, Prato" />
+        <label for="plantWater">Giorni tra irrigazioni</label>
+        <input id="plantWater" type="number" min="1" max="60" value="4" />
+        <label for="plantNotes">Note di cura</label>
+        <textarea id="plantNotes" placeholder="Concimazioni, potature, note..."></textarea>
+        <div class="actions" style="margin-top:12px;">
+          <button class="primary" type="submit">Salva</button>
+          <button id="closeModal" type="button">Annulla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="proModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">⭐ Funzioni Piano Pro</h3>
+      <p class="meta">Sblocca la cura completa del tuo giardino:</p>
+      <ul style="padding-left:18px; font-size:0.86rem; margin:10px 0;">
+        <li>Schede illimitate (oltre il limite di 3)</li>
+        <li>Catalogo completo (Ulivo, Eugenia, Gelsomino, Granignone, Agrumi, Lavanda)</li>
+        <li>Diagnostico rapido problemi</li>
+        <li>Monitoraggio e storico interventi</li>
+      </ul>
+      <div class="actions">
+        <button id="actPro" class="pro-btn" type="button">Attiva Pro (Demo)</button>
+        <button id="deactPro" class="small" type="button">Torna a Base</button>
+        <button id="closePro" class="small" type="button">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "giardino_app_v2";
+    const MAX_FREE = 3;
+
+    const PRESETS = {
+      limone: { name: "Limone", zone: "Terrazzo soleggiato", water: 4, notes: "Pieno sole, terreno drenato, irrigare quando asciutto." },
+      granignone: { name: "Prato di Granignone", zone: "Prato soleggiato", water: 3, notes: "Cynodon dactylon: resiste a siccità e caldo, taglio regolare." },
+      rosmarino: { name: "Rosmarino", zone: "Bordura sud", water: 6, notes: "Sole diretto, resiste al secco, evitare ristagni d'acqua." }
+    };
+
+    const CATALOG = [
+      { name: "Ulivo", zone: "Pieno sole", water: 10, note: "Terreno drenato, potatura periodica, acqua mirata nel caldo." },
+      { name: "Siepe di Eugenia", zone: "Sole / Mezz'ombra", water: 5, note: "Tagli regolari in crescita, controlla germogli." },
+      { name: "Gelsomino", zone: "Sole / Mezz'ombra", water: 4, note: "Sostegno rampicante, potare post fioritura." },
+      { name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza estiva, rallenta col freddo." },
+      { name: "Agrumi (Arancio/Mandarino)", zone: "Sole", water: 5, note: "Concime specifico, irrigare bene evitando ristagni." },
+      { name: "Lavanda", zone: "Pieno sole", water: 7, note: "Drenaggio massimo, potare dopo la fioritura." }
+    ];
+
+    const DIAGNOSTICS = [
+      { s: "Prato ingiallito / chiazze", c: "Dormienza freddo, carenza d'acqua o taglio eccessivo.", a: "Regola l'altezza di taglio, irriga al mattino presto." },
+      { s: "Foglie gialle o caduta", c: "Ristagno radicale o carenza di nutrienti.", a: "Verifica che il terreno sia asciutto prima di bagnare." }
+    ];
+
+    const defState = {
+      isPro: false, dark: false, season: "Primavera",
+      plants: [
+        { id: "1", name: "Limone", zone: "Terrazzo", waterDays: 4, last: todayIso(), notes: "Sole e drenaggio curato." },
+        { id: "2", name: "Prato di Granignone", zone: "Prato soleggiato", waterDays: 3, last: todayIso(), notes: "Resiste a caldo e siccità." }
+      ],
+      logs: [{ id: "l1", date: todayIso(), text: "Applicazione avviata." }]
+    };
+
+    let state = loadState();
+
+    function todayIso() { return new Date().toISOString().slice(0, 10); }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...structuredClone(defState), ...JSON.parse(raw) } : structuredClone(defState);
+      } catch (e) { return structuredClone(defState); }
+    }
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function addLog(text) {
+      state.logs.unshift({ id: String(Date.now()), date: todayIso(), text });
+      if (state.logs.length > 50) state.logs.length = 50;
+    }
+
+    function daysSince(iso) {
+      if (!iso) return 999;
+      return Math.max(0, Math.floor((Date.now() - new Date(iso + "T00:00:00").getTime()) / 86400000));
+    }
+
+    function renderAll() {
+      document.body.classList.toggle("dark", !!state.dark);
+      const b = document.getElementById("planBadge");
+      b.textContent = state.isPro ? "PRO · Illimitato" : `Base · Max ${MAX_FREE}`;
+      b.className = state.isPro ? "badge badge-pro" : "badge badge-base";
+
+      document.getElementById("proBanner").style.display = state.isPro ? "none" : "flex";
+
+      renderGarden();
+      renderSeasons();
+      renderPro();
+      renderLogs();
+      save();
+    }
+
+    function renderGarden() {
+      const el = document.getElementById("tab-garden");
+      if (!state.plants.length) {
+        el.innerHTML = `<div class="card"><p class="meta">Nessuna scheda presente. Aggiungine una nuova.</p></div>`;
+        return;
+      }
+      el.innerHTML = state.plants.map(p => {
+        const elapsed = daysSince(p.last);
+        const due = elapsed >= Number(p.waterDays || 4);
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <strong style="font-size:1.02rem;">${esc(p.name)}</strong>
+                <div class="meta">${esc(p.zone || "Esposizione non indicata")}</div>
+              </div>
+              <span class="chip" style="background:${due ? "var(--danger-soft)" : "var(--accent-soft)"}; color:${due ? "var(--danger)" : "var(--accent)"}; font-weight:bold;">
+                ${due ? "💧 Irrigare" : "✓ OK"}
+              </span>
+            </div>
+            <div class="chips">
+              <span class="chip">Ogni ${p.waterDays} giorni</span>
+              <span class="chip">Ultima: ${elapsed === 999 ? "mai" : elapsed + "g fa"}</span>
+            </div>
+            ${p.notes ? `<div class="note-box">${esc(p.notes)}</div>` : ""}
+            <div class="actions" style="margin-top:10px;">
+              <button class="primary small" type="button" onclick="waterPlant('${p.id}')">💧 Irrigato oggi</button>
+              <button class="small" type="button" onclick="editPlant('${p.id}')">Modifica</button>
+              <button class="danger small" type="button" onclick="delPlant('${p.id}')">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSeasons() {
+      const el = document.getElementById("tab-seasons");
+      const advice = {
+        Primavera: "Ripresa vegetativa, potature e primi controlli.",
+        Estate: "Irriga nelle ore fresche, attenzione al sole diretto.",
+        Autunno: "Riduci l'acqua, pulisci il secco e prepara al freddo.",
+        Inverno: "Dormienza per molte piante, riduci al minimo l'acqua."
+      };
+      el.innerHTML = `
+        <div class="card">
+          <label for="seasonSel">Stagione attiva</label>
+          <select id="seasonSel" onchange="setSeason(this.value)">
+            ${["Primavera", "Estate", "Autunno", "Inverno"].map(s => `<option value="${s}" ${state.season === s ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <div class="note-box">${advice[state.season]}</div>
+        </div>
+        <div class="card">
+          <h3>Checklist irrigazioni</h3>
+          ${state.plants.map(p => `
+            <div class="log-item">
+              <strong>${esc(p.name)}</strong> — ${daysSince(p.last) >= p.waterDays ? "Da irrigare" : "OK"} (${daysSince(p.last)}g fa)
+              <button class="small" style="float:right;" type="button" onclick="waterPlant('${p.id}')">💧 Fatto</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderPro() {
+      const el = document.getElementById("tab-pro");
+      el.innerHTML = `
+        <div class="card">
+          <strong>${state.isPro ? "⭐ Piano Pro Attivo" : "Piano Base (max 3 schede)"}</strong>
+          <div class="meta">Il Piano Pro sblocca il catalogo completo, schede illimitate e diagnostico problemi.</div>
+          <div class="actions" style="margin-top:10px;">
+            <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro"}</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🩺 Diagnostico rapido</h3>
+          ${DIAGNOSTICS.map(d => `
+            <div class="log-item">
+              <strong>${esc(d.s)}</strong>
+              <div class="meta">Causa: ${esc(d.c)}</div>
+              <div class="meta">Azione: ${esc(d.a)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <h3>🌿 Catalogo rapido</h3>
+        ${CATALOG.map(c => `
+          <div class="card">
+            <strong>${esc(c.name)}</strong>
+            <div class="meta">${esc(c.zone)} · Ogni ${c.water}g</div>
+            <div class="meta" style="font-size:0.8rem; margin-top:4px;">${esc(c.note)}</div>
+            <button class="primary small" style="margin-top:8px;" type="button" onclick="addFromCat('${esc(c.name)}', '${esc(c.zone)}', ${c.water}, '${esc(c.note)}')">Aggiungi</button>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderLogs() {
+      const el = document.getElementById("tab-logs");
+      el.innerHTML = `
+        <div class="card">
+          <h3>Cronologia interventi</h3>
+          ${state.logs.map(l => `<div class="log-item"><span class="meta">${esc(l.date)}</span> — ${esc(l.text)}</div>`).join("") || "Nessun intervento."}
+        </div>
+      `;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    window.waterPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      if (!p) return;
+      p.last = todayIso();
+      addLog(`Irrigato: ${p.name}`);
+      showToast("Irrigazione registrata");
+      renderAll();
+    };
+
+    window.delPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      state.plants = state.plants.filter(x => x.id !== id);
+      if (p) addLog(`Eliminato: ${p.name}`);
+      showToast("Scheda eliminata");
+      renderAll();
+    };
+
+    window.editPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editId").value = p.id;
+      document.getElementById("modalTitle").textContent = "Modifica scheda";
+      document.getElementById("presetSelect").value = "";
+      document.getElementById("plantName").value = p.name;
+      document.getElementById("plantZone").value = p.zone || "";
+      document.getElementById("plantWater").value = p.waterDays || 4;
+      document.getElementById("plantNotes").value = p.notes || "";
+      document.getElementById("plantModal").classList.add("open");
+    };
+
+    window.setSeason = function(v) {
+      state.season = v; addLog(`Stagione: ${v}`); renderAll();
+    };
+
+    window.togglePro = function() {
+      state.isPro = !state.isPro;
+      if (!state.isPro && state.plants.length > MAX_FREE) state.plants = state.plants.slice(0, MAX_FREE);
+      addLog(state.isPro ? "Attivato Pro" : "Disattivato Pro");
+      showToast(state.isPro ? "Piano Pro attivo" : "Tornato a Base");
+      renderAll();
+    };
+
+    window.addFromCat = function(name, zone, water, notes) {
+      if (!state.isPro && state.plants.length >= MAX_FREE) {
+        showToast("Limite Base raggiunto. Attiva Pro.");
+        document.getElementById("proModal").classList.add("open");
+        return;
+      }
+      state.plants.push({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), name, zone, waterDays: water, last: todayIso(), notes });
+      addLog(`Aggiunto da catalogo: ${name}`);
+      showToast(`${name} aggiunto`);
+      switchTab("garden");
+      renderAll();
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["garden", "seasons", "pro", "logs"].forEach(t => document.getElementById("tab-" + t).style.display = t === name ? "" : "none");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.dark = !state.dark; renderAll();
+    });
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      if (!state.isPro && state.plants.length >= MAX_FREE) {
+        showToast("Limite Base raggiunto. Attiva Pro.");
+        document.getElementById("proModal").classList.add("open");
+        return;
+      }
+      document.getElementById("editId").value = "";
+      document.getElementById("modalTitle").textContent = "Nuova scheda";
+      document.getElementById("plantForm").reset();
+      document.getElementById("plantModal").classList.add("open");
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => document.getElementById("plantModal").classList.remove("open"));
+    document.getElementById("openProBtn").addEventListener("click", () => document.getElementById("proModal").classList.add("open"));
+    document.getElementById("closePro").addEventListener("click", () => document.getElementById("proModal").classList.remove("open"));
+
+    document.getElementById("actPro").addEventListener("click", () => {
+      state.isPro = true; document.getElementById("proModal").classList.remove("open");
+      addLog("Piano Pro attivato"); showToast("Piano Pro attivo"); renderAll();
+    });
+
+    document.getElementById("deactPro").addEventListener("click", () => {
+      state.isPro = false; if (state.plants.length > MAX_FREE) state.plants = state.plants.slice(0, MAX_FREE);
+      document.getElementById("proModal").classList.remove("open");
+      addLog("Tornato a Base"); showToast("Tornato a Base"); renderAll();
+    });
+
+    document.getElementById("presetSelect").addEventListener("change", e => {
+      const p = PRESETS[e.target.value]; if (!p) return;
+      document.getElementById("plantName").value = p.name;
+      document.getElementById("plantZone").value = p.zone;
+      document.getElementById("plantWater").value = p.water;
+      document.getElementById("plantNotes").value = p.notes;
+    });
+
+    document.getElementById("plantForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("editId").value;
+      const data = {
+        name: document.getElementById("plantName").value.trim(),
+        zone: document.getElementById("plantZone").value.trim(),
+        waterDays: Math.max(1, Number(document.getElementById("plantWater").value) || 4),
+        notes: document.getElementById("plantNotes").value.trim()
+      };
+      if (id) {
+        const idx = state.plants.findIndex(x => x.id === id);
+        if (idx !== -1) { state.plants[idx] = { ...state.plants[idx], ...data }; addLog(`Aggiornato: ${data.name}`); }
+      } else {
+        state.plants.push({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), ...data, last: todayIso() });
+        addLog(`Nuova scheda: ${data.name}`);
+      }
+      document.getElementById("plantModal").classList.remove("open");
+      showToast("Salvato");
+      renderAll();
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
