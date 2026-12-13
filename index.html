@@ -348,4 +348,832 @@
       noce: { Primavera: 8, Estate: 4, Autunno: 12, Inverno: 20 },
       castagno: { Primavera: 7, Estate: 4, Autunno: 11, Inverno: 18 },
       pino: { Primavera: 8, Estate: 4, Autunno: 12, Inverno: 18 },
-      
+      bosso: { Primavera: 5, Estate: 2, Autunno: 7, Inverno: 14 },
+      caprifoglio: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 12 },
+      rincospermo: { Primavera: 4, Estate: 2, Autunno: 6, Inverno: 11 },
+      edera: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      timo: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      origano: { Primavera: 6, Estate: 3, Autunno: 8, Inverno: 14 },
+      peperoncino: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 10 },
+      pomodoro: { Primavera: 3, Estate: 1, Autunno: 5, Inverno: 10 },
+      basilico: { Primavera: 2, Estate: 1, Autunno: 4, Inverno: 9 }
+    };
+
+    const PRESETS = {
+      limone: { name: "Limone", zone: "Terrazzo soleggiato", water: 4, notes: "Pieno sole, terreno drenato. Ritmo calibrato su zona e stagione." },
+      granignone: { name: "Prato di Granignone", zone: "Prato soleggiato", water: 3, notes: "Molto attivo col caldo estivo; rallenta o va in dormienza col freddo." },
+      rosmarino: { name: "Rosmarino", zone: "Bordura sud", water: 6, notes: "Resiste al secco; evitare ristagni d'acqua." }
+    };
+
+    const CATALOG = [
+      { id: "c_ulivo", name: "Ulivo", zone: "Pieno sole", water: 10, note: "Terreno drenato, potatura periodica, acqua mirata." },
+      { id: "c_eugenia", name: "Siepe di Eugenia", zone: "Sole / Mezz'ombra", water: 5, note: "Tagli regolari in crescita; attenzione a germogli." },
+      { id: "c_gelsomino", name: "Gelsomino", zone: "Sole / Mezz'ombra", water: 4, note: "Sostegno rampicante, potare post fioritura." },
+      { id: "c_granignone", name: "Prato di Granignone", zone: "Pieno sole", water: 3, note: "Ottima tolleranza al caldo estivo; dormienza col freddo intenso." },
+      { id: "c_agrumi", name: "Agrumi (Arancio/Mandarino)", zone: "Sole", water: 5, note: "Concime specifico, irrigare a fondo evitando ristagni." },
+      { id: "c_lavanda", name: "Lavanda", zone: "Pieno sole", water: 7, note: "Drenaggio massimo, poca acqua nei periodi freddi." },
+      { id: "c_bougainvillea", name: "Bougainvillea", zone: "Pieno sole", water: 5, note: "Molta luce e acqua moderata per stimolare i fiori." },
+      { id: "c_ortensia", name: "Ortensia", zone: "Mezz'ombra", water: 3, note: "Teme il sole cocente estivo; mantieni fresco il substrato." },
+      { id: "c_fico", name: "Fico", zone: "Pieno sole · Terreno fertile", water: 6, note: "Fruttifero robusto; acqua regolare nei mesi caldi per lo sviluppo dei frutti." },
+      { id: "c_melograno", name: "Melograno", zone: "Pieno sole · Riparato", water: 7, note: "Buona resistenza al caldo; irrigare in modo equilibrato durante la fruttificazione." },
+      { id: "c_mandorlo", name: "Mandorlo", zone: "Pieno sole · Suolo drenante", water: 8, note: "Ama il sole e teme i ristagni radicali; cure mirate in estate." },
+      { id: "c_cipresso", name: "Cipresso", zone: "Sole · Frangivento", water: 7, note: "Resistente e strutturale; bagnature profonde ma distanziate." },
+      { id: "c_alloro", name: "Alloro", zone: "Sole / Mezz'ombra", water: 6, note: "Ottimo per siepi e cucina; potature di contenimento regolari." },
+      { id: "c_photinia", name: "Photinia", zone: "Sole / Mezz'ombra", water: 5, note: "Germogli rossi decorativi; potature leggere per stimolare il colore." },
+      { id: "c_pitosforo", name: "Pitosforo", zone: "Sole / Mezz'ombra", water: 6, note: "Molto adatto a siepi costiere e urbane, tollera bene la salsedine." },
+      { id: "c_vite_canadese", name: "Vite canadese", zone: "Sole / Mezz'ombra", water: 5, note: "Rampicante veloce con bel fogliame autunnale." },
+      { id: "c_prato_inglese", name: "Prato Inglese (Festuca / Loietto)", zone: "Sole / Mezz'ombra", water: 2, note: "Tappeto fitto e verde: richiede maggiore freschezza e acqua in estate." },
+      { id: "c_macroterme", name: "Macroterme (Zoysia / Paspalum)", zone: "Pieno sole", water: 3, note: "Ottima resistenza al caldo e all'uso frequente; rallenta in inverno." },
+      { id: "c_salvia", name: "Salvia", zone: "Pieno sole · Drenante", water: 5, note: "Aromatica mediterranea: non ama terreni fradici o ristagni." },
+      { id: "c_menta", name: "Menta", zone: "Mezz'ombra · Suolo fresco", water: 3, note: "Ama l'umidità costante del suolo; meglio in vaso per contenerne l'espansione." },
+      { id: "c_geranio", name: "Geranio", zone: "Sole / Balcone", water: 4, note: "Fioritura abbondante con buona luce e rimozione fiori secchi." },
+      { id: "c_oleandro", name: "Oleandro", zone: "Pieno sole", water: 6, note: "Rustico e fiorifero; adatto a bordure e zone calde." },
+      { id: "c_fico_india", name: "Fico d'India", zone: "Pieno sole · Suolo arido/drenante", water: 12, note: "Succulenta resistente alla siccità: pochissima acqua, zero ristagni." },
+      { id: "c_pesco", name: "Pesco", zone: "Pieno sole · Riparato", water: 6, note: "Cura della chioma, irrigazioni regolari nella fase di ingrossamento frutti." },
+      { id: "c_albicocco", name: "Albicocco", zone: "Pieno sole · Terreno drenante", water: 6, note: "Teme i ristagni al colletto; bagnature equilibrate in estate." },
+      { id: "c_ciliegio", name: "Ciliegio", zone: "Sole · Suolo profondo e drenato", water: 6, note: "Attenzione agli eccessi idrici improvvisi durante la maturazione." },
+      { id: "c_noce", name: "Noce", zone: "Pieno sole · Ampio spazio", water: 8, note: "Albero di grande sviluppo; bagnature profonde in estate." },
+      { id: "c_castagno", name: "Castagno", zone: "Sole / Mezz'ombra · Suolo fresco/acido", water: 7, note: "Preferisce terreni non calcarei e ben drenati." },
+      { id: "c_pino", name: "Pino marittimo", zone: "Pieno sole · Costiero/interno", water: 8, note: "Robusto e resistente; bagnature distanziate e profonde." },
+      { id: "c_bosso", name: "Bosso", zone: "Sole / Mezz'ombra", water: 5, note: "Ideale per bordure formali; potature ordinate e controllo parassiti." },
+      { id: "c_caprifoglio", name: "Caprifoglio", zone: "Sole / Mezz'ombra", water: 4, note: "Rampicante profumato; buon supporto e acqua regolare." },
+      { id: "c_rincospermo", name: "Rincospermo (Falso gelsomino)", zone: "Sole / Mezz'ombra", water: 4, note: "Sempreverde rampicante molto usato per pareti e ringhiere." },
+      { id: "c_edera", name: "Edera", zone: "Mezz'ombra / Ombra", water: 6, note: "Coprisuolo o rampicante resistente anche in zone meno luminose." },
+      { id: "c_timo", name: "Timo", zone: "Pieno sole · Suolo leggero", water: 6, note: "Aromatica compatta; poca acqua e ottimo drenaggio." },
+      { id: "c_origano", name: "Origano", zone: "Pieno sole · Drenante", water: 6, note: "Pianta rustica e aromatica; evita ristagni idrici." },
+      { id: "c_peperoncino", name: "Peperoncino", zone: "Pieno sole · Caldo", water: 3, note: "Ama calore e luce; acqua costante senza saturare il vaso." },
+      { id: "c_pomodoro", name: "Pomodoro", zone: "Pieno sole", water: 3, note: "Irrigazione regolare al piede evitando di bagnare troppo le foglie." },
+      { id: "c_basilico", name: "Basilico", zone: "Sole / Mezz'ombra", water: 2, note: "Richiede terreno fresco e cimatura dei fiori per prolungare le foglie." }
+    ];
+
+    const DIAGNOSTICS = [
+      { s: "Prato ingiallito / chiazze", c: "Freddo invernale (specie al Nord), carenza idrica estiva o taglio basso.", a: "Regola taglio e irrigazione in base a zona e stagione." },
+      { s: "Foglie gialle o caduta", c: "Ristagno idrico, sbalzi termici o carenze nutritive.", a: "Controlla drenaggio e umidità del suolo prima di irrigare." }
+    ];
+
+    const defState = {
+      isPro: false,
+      dark: false,
+      region: "Sicilia",
+      season: "Primavera",
+      plants: [
+        { id: "1", name: "Limone", zone: "Terrazzo", baseWater: 4, waterDays: 4, last: todayIso(), notes: "Sole e drenaggio curato." },
+        { id: "2", name: "Prato di Granignone", zone: "Prato soleggiato", baseWater: 3, waterDays: 3, last: todayIso(), notes: "Resiste a caldo e siccità." },
+        { id: "3", name: "Rosmarino", zone: "Bordura sud", baseWater: 6, waterDays: 6, last: todayIso(), notes: "Terreno drenante senza ristagni." }
+      ],
+      logs: [{ id: "l1", date: todayIso(), text: "Applicazione avviata (Sicilia · Primavera)." }]
+    };
+
+    let state = loadState();
+
+    function todayIso() { return new Date().toISOString().slice(0, 10); }
+
+    function matchRuleKey(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("fico d'india") || n.includes("fico d india") || n.includes("india")) return "fico_india";
+      if (n.includes("limon")) return "limone";
+      if (n.includes("granignon") || n.includes("gramign")) return "granignone";
+      if (n.includes("inglese") || n.includes("festuca") || n.includes("loietto")) return "prato_inglese";
+      if (n.includes("macroterm") || n.includes("zoysia") || n.includes("paspalum")) return "macroterme";
+      if (n.includes("prato")) return "granignone";
+      if (n.includes("rosmarin")) return "rosmarino";
+      if (n.includes("uliv") || n.includes("oliv")) return "ulivo";
+      if (n.includes("eugenia")) return "eugenia";
+      if (n.includes("gelsomin") && !n.includes("falso")) return "gelsomino";
+      if (n.includes("rincosperm") || n.includes("falso gelsomin")) return "rincospermo";
+      if (n.includes("agrum") || n.includes("aranci") || n.includes("mandarin")) return "agrumi";
+      if (n.includes("lavand")) return "lavanda";
+      if (n.includes("bougainvill")) return "bougainvillea";
+      if (n.includes("ortensi")) return "ortensia";
+      if (n.includes("fico")) return "fico";
+      if (n.includes("melogran")) return "melograno";
+      if (n.includes("mandorl")) return "mandorlo";
+      if (n.includes("cipress")) return "cipresso";
+      if (n.includes("allor")) return "alloro";
+      if (n.includes("photini")) return "photinia";
+      if (n.includes("pitosfor")) return "pitosforo";
+      if (n.includes("vite")) return "vite_canadese";
+      if (n.includes("salvi")) return "salvia";
+      if (n.includes("ment")) return "menta";
+      if (n.includes("gerani")) return "geranio";
+      if (n.includes("oleandr")) return "oleandro";
+      if (n.includes("pesc")) return "pesco";
+      if (n.includes("albicocc")) return "albicocco";
+      if (n.includes("ciliegi")) return "ciliegio";
+      if (n.includes("noc")) return "noce";
+      if (n.includes("castagn")) return "castagno";
+      if (n.includes("pin")) return "pino";
+      if (n.includes("boss")) return "bosso";
+      if (n.includes("caprifogli")) return "caprifoglio";
+      if (n.includes("eder")) return "edera";
+      if (n.includes("tim")) return "timo";
+      if (n.includes("origan")) return "origano";
+      if (n.includes("peperoncin")) return "peperoncino";
+      if (n.includes("pomodor")) return "pomodoro";
+      if (n.includes("basilic")) return "basilico";
+      return null;
+    }
+
+    function computeDays(plant, region, season) {
+      const key = matchRuleKey(plant.name);
+      const baseSeasonDays = (key && SEASON_RULES[key] && SEASON_RULES[key][season])
+        ? SEASON_RULES[key][season]
+        : (() => {
+            const b = Math.max(1, Number(plant.baseWater || plant.waterDays || 4));
+            if (season === "Estate") return Math.max(1, Math.round(b * 0.5));
+            if (season === "Autunno") return Math.max(2, Math.round(b * 1.4));
+            if (season === "Inverno") return Math.max(3, Math.round(b * 2.2));
+            return b;
+          })();
+
+      const rMap = REGION_FACTORS[region] || REGION_FACTORS["Sicilia"];
+      const factor = rMap[season] || 1;
+      return Math.max(1, Math.round(baseSeasonDays * factor));
+    }
+
+    function formatFrequencyLabel(days) {
+      if (days <= 1) return "Ogni giorno (1 volta al giorno)";
+      if (days === 2) return "Ogni 2 giorni (3-4 volte a settimana)";
+      if (days === 3) return "Ogni 3 giorni (2-3 volte a settimana)";
+      if (days <= 5) return `Ogni ${days} giorni (~2 volte a settimana)`;
+      if (days <= 8) return `Ogni ${days} giorni (~1 volta a settimana)`;
+      return `Ogni ${days} giorni (diradato)`;
+    }
+
+    function regionSeasonNote(region, season) {
+      if (region === "Sicilia") {
+        if (season === "Estate") return "In Sicilia in estate il caldo è forte e prolungato: irriga presto al mattino o a sera e controlla spesso vasi e prato.";
+        if (season === "Inverno") return "In Sicilia l'inverno è più mite rispetto al Nord, ma resta vigile su umidità e drenaggio.";
+        return `In Sicilia in ${season.toLowerCase()} i ritmi sono calibrati sul clima mediterraneo locale.`;
+      }
+      if (region === "Liguria") {
+        if (season === "Estate") return "In Liguria in estate sole e ventilazione asciugano i vasi: mantieni irrigazioni costanti senza ristagni.";
+        if (season === "Inverno") return "In Liguria il clima costiero resta relativamente dolce in inverno, con frequenze comunque diradate.";
+        return `In Liguria in ${season.toLowerCase()} le frequenze tengono conto del clima costiero/collinare.`;
+      }
+      if (region === "Veneto") {
+        if (season === "Inverno") return "In Veneto in inverno il freddo riduce molto i consumi idrici: irriga solo quando serve e senza ristagni.";
+        if (season === "Estate") return "In Veneto in estate caldo e afa richiedono controlli frequenti su prato e piante in vaso.";
+        return `In Veneto in ${season.toLowerCase()} i giorni si adattano all'andamento stagionale della zona.`;
+      }
+      return `In ${region} durante ${season} le frequenze si adattano automaticamente alle condizioni tipiche della zona.`;
+    }
+
+    function syncAllPlants() {
+      state.plants.forEach(p => {
+        if (!p.baseWater) p.baseWater = Number(p.waterDays || 4);
+        p.waterDays = computeDays(p, state.region, state.season);
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defState);
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...structuredClone(defState),
+          ...parsed,
+          region: REGIONS.includes(parsed.region) ? parsed.region : defState.region,
+          plants: Array.isArray(parsed.plants) ? parsed.plants : structuredClone(defState.plants),
+          logs: Array.isArray(parsed.logs) ? parsed.logs : structuredClone(defState.logs)
+        };
+        merged.plants.forEach(p => {
+          if (!p.baseWater) p.baseWater = Number(p.waterDays || 4);
+          p.waterDays = computeDays(p, merged.region, merged.season);
+        });
+        return merged;
+      } catch (e) { return structuredClone(defState); }
+    }
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function addLog(text) {
+      state.logs.unshift({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), date: todayIso(), text });
+      if (state.logs.length > 80) state.logs.length = 80;
+    }
+
+    function daysSince(iso) {
+      if (!iso) return 999;
+      return Math.max(0, Math.floor((Date.now() - new Date(iso + "T00:00:00").getTime()) / 86400000));
+    }
+
+    function renderAll() {
+      document.body.classList.toggle("dark", !!state.dark);
+      const b = document.getElementById("planBadge");
+      b.textContent = state.isPro ? "PRO · Illimitato" : `Base · Max ${MAX_FREE}`;
+      b.className = state.isPro ? "badge badge-pro" : "badge badge-base";
+
+      document.getElementById("headerSub").textContent = `${state.region} · ${state.season}`;
+      document.getElementById("proBanner").style.display = state.isPro ? "none" : "flex";
+
+      renderGarden();
+      renderSeasons();
+      renderPro();
+      renderLogs();
+      save();
+    }
+
+    function renderGarden() {
+      const el = document.getElementById("tab-garden");
+      if (!state.plants.length) {
+        el.innerHTML = `<div class="card"><p class="meta">Nessuna scheda presente. Aggiungine una nuova oppure vai su ⭐ Catalogo Pro.</p></div>`;
+        return;
+      }
+      el.innerHTML = state.plants.map(p => {
+        const freq = computeDays(p, state.region, state.season);
+        p.waterDays = freq;
+        const elapsed = daysSince(p.last);
+        const due = elapsed >= freq;
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <strong style="font-size:1.02rem;">${esc(p.name)}</strong>
+                <div class="meta">${esc(p.zone || "Esposizione non indicata")}</div>
+              </div>
+              <span class="chip" style="background:${due ? "var(--danger-soft)" : "var(--accent-soft)"}; color:${due ? "var(--danger)" : "var(--accent)"}; font-weight:bold;">
+                ${due ? "💧 Irrigare ora" : `✓ Prossima tra ${Math.max(0, freq - elapsed)}g`}
+              </span>
+            </div>
+            <div class="chips">
+              <span class="chip"><strong>${esc(state.region)} · ${esc(state.season)}:</strong> ${esc(formatFrequencyLabel(freq))}</span>
+              <span class="chip">Ultima: ${elapsed === 999 ? "mai" : elapsed + "g fa"}</span>
+            </div>
+            ${p.notes ? `<div class="note-box">${esc(p.notes)}</div>` : ""}
+            <div class="actions" style="margin-top:10px;">
+              <button class="primary small" type="button" onclick="waterPlant('${p.id}')">💧 Irrigato oggi</button>
+              <button class="small" type="button" onclick="editPlant('${p.id}')">Modifica</button>
+              <button class="danger small" type="button" onclick="delPlant('${p.id}')">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSeasons() {
+      const el = document.getElementById("tab-seasons");
+      el.innerHTML = `
+        <div class="card">
+          <label for="regionSel">Dove ti trovi (Regione / Zona)</label>
+          <select id="regionSel" onchange="setRegion(this.value)">
+            ${REGIONS.map(r => `<option value="${r}" ${state.region === r ? "selected" : ""}>${r}</option>`).join("")}
+          </select>
+
+          <label for="seasonSel">Stagione attiva</label>
+          <select id="seasonSel" onchange="setSeason(this.value)">
+            ${["Primavera", "Estate", "Autunno", "Inverno"].map(s => `<option value="${s}" ${state.season === s ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+
+          <div class="note-box"><strong>${esc(state.region)} · ${esc(state.season)}:</strong> ${esc(regionSeasonNote(state.region, state.season))}</div>
+        </div>
+        <div class="card">
+          <h3>Piano irrigazione (${esc(state.region)} · ${esc(state.season)})</h3>
+          ${state.plants.map(p => {
+            const freq = computeDays(p, state.region, state.season);
+            return `
+              <div class="log-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                  <strong>${esc(p.name)}</strong>
+                  <div class="meta">${esc(formatFrequencyLabel(freq))} · Ultima: ${daysSince(p.last)}g fa</div>
+                </div>
+                <button class="small primary" type="button" onclick="waterPlant('${p.id}')">💧 Fatto</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderPro() {
+      const el = document.getElementById("tab-pro");
+      const diagSection = state.isPro
+        ? `
+          <div class="card">
+            <h3>🩺 Diagnostico rapido</h3>
+            ${DIAGNOSTICS.map(d => `
+              <div class="log-item">
+                <strong>${esc(d.s)}</strong>
+                <div class="meta">Causa: ${esc(d.c)}</div>
+                <div class="meta">Azione: ${esc(d.a)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `
+        : `
+          <div class="card">
+            <h3>🩺 Diagnostico rapido (Funzione Pro)</h3>
+            <div class="locked-box">Attiva il Piano Pro per sbloccare cause probabili e azioni consigliate.</div>
+          </div>
+        `;
+
+      el.innerHTML = `
+        <div class="card">
+          <strong>${state.isPro ? "⭐ Piano Pro Attivo — Schede illimitate" : "Piano Base (max 3 schede)"}</strong>
+          <div class="meta">${state.isPro ? `Zona attuale: <strong>${esc(state.region)}</strong> · Stagione: <strong>${esc(state.season)}</strong>` : "Attiva il Piano Pro per sbloccare frequenze stagionali, note di cura complete, diagnostico e inserimento dal catalogo."}</div>
+          <div class="actions" style="margin-top:10px;">
+            <button class="pro-btn small" type="button" onclick="togglePro()">${state.isPro ? "Torna a Base" : "Attiva Pro ora"}</button>
+          </div>
+        </div>
+        <h3>🌿 Catalogo piante, prati e siepi (${CATALOG.length} schede pronte)</h3>
+        ${CATALOG.map(c => {
+          if (state.isPro) {
+            const freq = computeDays({ name: c.name, baseWater: c.water }, state.region, state.season);
+            return `
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <strong>${esc(c.name)}</strong>
+                  <span class="badge badge-pro">PRO</span>
+                </div>
+                <div class="meta">${esc(c.zone)} · <strong>${esc(formatFrequencyLabel(freq))}</strong></div>
+                <div class="meta" style="font-size:0.82rem; margin-top:4px;">${esc(c.note)}</div>
+                <button class="primary small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">+ Aggiungi al giardino</button>
+              </div>
+            `;
+          }
+          return `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${esc(c.name)}</strong>
+                <span class="badge badge-base">BLOCCATO</span>
+              </div>
+              <div class="meta">Esposizione: ${esc(c.zone)}</div>
+              <div class="locked-box">🔒 Frequenza di irrigazione e consigli di cura nascosti: attiva Piano Pro per visualizzarli e aggiungere la scheda.</div>
+              <button class="pro-btn small" style="margin-top:8px;" type="button" onclick="addFromCatId('${c.id}')">Attiva Pro e aggiungi</button>
+            </div>
+          `;
+        }).join("")}
+        ${diagSection}
+      `;
+    }
+
+    function renderLogs() {
+      const el = document.getElementById("tab-logs");
+      el.innerHTML = `
+        <div class="card">
+          <h3>Cronologia interventi</h3>
+          ${state.logs.map(l => `<div class="log-item"><span class="meta">${esc(l.date)}</span> — ${esc(l.text)}</div>`).join("") || "Nessun intervento."}
+        </div>
+      `;
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    window.waterPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      if (!p) return;
+      p.last = todayIso();
+      addLog(`Irrigato: ${p.name} (${state.region} · ${state.season})`);
+      showToast("Irrigazione registrata");
+      renderAll();
+    };
+
+    window.delPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      state.plants = state.plants.filter(x => x.id !== id);
+      if (p) addLog(`Eliminato: ${p.name}`);
+      showToast("Scheda eliminata");
+      renderAll();
+    };
+
+    window.editPlant = function(id) {
+      const p = state.plants.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editId").value = p.id;
+      document.getElementById("modalTitle").textContent = "Modifica scheda";
+      document.getElementById("presetSelect").value = "";
+      document.getElementById("plantName").value = p.name;
+      document.getElementById("plantZone").value = p.zone || "";
+      document.getElementById("plantWater").value = p.baseWater || p.waterDays || 4;
+      document.getElementById("plantNotes").value = p.notes || "";
+      document.getElementById("plantModal").classList.add("open");
+    };
+
+    window.setRegion = function(r) {
+      state.region = r;
+      syncAllPlants();
+      addLog(`Zona impostata su ${r} (${state.season}): frequenze aggiornate`);
+      showToast(`Zona ${r}: giorni di irrigazione aggiornati`);
+      renderAll();
+    };
+
+    window.setSeason = function(v) {
+      state.season = v;
+      syncAllPlants();
+      addLog(`Stagione impostata su ${v} (${state.region}): frequenze aggiornate`);
+      showToast(`Stagione ${v}: giorni di irrigazione aggiornati`);
+      renderAll();
+    };
+
+    window.togglePro = function() {
+      state.isPro = !state.isPro;
+      if (!state.isPro && state.plants.length > MAX_FREE) state.plants = state.plants.slice(0, MAX_FREE);
+      addLog(state.isPro ? "Attivato Pro" : "Disattivato Pro");
+      showToast(state.isPro ? "Piano Pro attivo!" : "Tornato a Base");
+      renderAll();
+    };
+
+    window.addFromCatId = function(catId) {
+      const item = CATALOG.find(x => x.id === catId);
+      if (!item) return;
+      if (!state.isPro) {
+        state.isPro = true;
+        addLog("Attivato Pro dal catalogo");
+      }
+      const freq = computeDays({ name: item.name, baseWater: item.water }, state.region, state.season);
+      state.plants.push({
+        id: String(Date.now()) + Math.random().toString(36).slice(2,5),
+        name: item.name,
+        zone: item.zone,
+        baseWater: item.water,
+        waterDays: freq,
+        last: todayIso(),
+        notes: item.note
+      });
+      addLog(`Aggiunto: ${item.name} (${formatFrequencyLabel(freq)} · ${state.region} · ${state.season})`);
+      showToast(`${item.name} aggiunto (${formatFrequencyLabel(freq)})`);
+      switchTab("garden");
+      renderAll();
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["garden", "seasons", "pro", "logs"].forEach(t => document.getElementById("tab-" + t).style.display = t === name ? "" : "none");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.dark = !state.dark; renderAll();
+    });
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      if (!state.isPro && state.plants.length >= MAX_FREE) {
+        showToast("Limite Base raggiunto (3 schede). Attiva Pro.");
+        document.getElementById("proModal").classList.add("open");
+        return;
+      }
+      document.getElementById("editId").value = "";
+      document.getElementById("modalTitle").textContent = "Nuova scheda";
+      document.getElementById("plantForm").reset();
+      document.getElementById("plantModal").classList.add("open");
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => document.getElementById("plantModal").classList.remove("open"));
+    document.getElementById("openProBtn").addEventListener("click", () => document.getElementById("proModal").classList.add("open"));
+    document.getElementById("closePro").addEventListener("click", () => document.getElementById("proModal").classList.remove("open"));
+
+    document.getElementById("actPro").addEventListener("click", () => {
+      state.isPro = true; document.getElementById("proModal").classList.remove("open");
+      addLog("Piano Pro attivato"); showToast("Piano Pro attivo"); renderAll();
+    });
+
+    document.getElementById("deactPro").addEventListener("click", () => {
+      state.isPro = false; if (state.plants.length > MAX_FREE) state.plants = state.plants.slice(0, MAX_FREE);
+      document.getElementById("proModal").classList.remove("open");
+      addLog("Tornato a Base"); showToast("Tornato a Base"); renderAll();
+    });
+
+    document.getElementById("presetSelect").addEventListener("change", e => {
+      const p = PRESETS[e.target.value]; if (!p) return;
+      document.getElementById("plantName").value = p.name;
+      document.getElementById("plantZone").value = p.zone;
+      document.getElementById("plantWater").value = p.water;
+      document.getElementById("plantNotes").value = p.notes;
+    });
+
+    document.getElementById("plantForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("editId").value;
+      const baseVal = Math.max(1, Number(document.getElementById("plantWater").value) || 4);
+      const nameVal = document.getElementById("plantName").value.trim();
+      const computedFreq = computeDays({ name: nameVal, baseWater: baseVal }, state.region, state.season);
+      const data = {
+        name: nameVal,
+        zone: document.getElementById("plantZone").value.trim(),
+        baseWater: baseVal,
+        waterDays: computedFreq,
+        notes: document.getElementById("plantNotes").value.trim()
+      };
+      if (id) {
+        const idx = state.plants.findIndex(x => x.id === id);
+        if (idx !== -1) { state.plants[idx] = { ...state.plants[idx], ...data }; addLog(`Aggiornato: ${data.name}`); }
+      } else {
+        state.plants.push({ id: String(Date.now()) + Math.random().toString(36).slice(2,5), ...data, last: todayIso() });
+        addLog(`Nuova scheda: ${data.name}`);
+      }
+      document.getElementById("plantModal").classList.remove("open");
+      showToast(`Salvato (${formatFrequencyLabel(computedFreq)})`);
+      renderAll();
+    });
+
+    /* MODULO SCANSIONE PIANTA (IDENTIFICAZIONE + 3 PULSANTI SEPARATI) */
+    (() => {
+      const USE_DEMO_MODE = true;
+      const PLANT_API_ENDPOINT = "";
+      const STORAGE_FERT_KEY = "il_mio_giardino_concimazioni_v1";
+
+      const scanState = {
+        imageDataUrl: "",
+        plantName: "",
+        botanicalName: "",
+        confidence: ""
+      };
+
+      const elInput = document.getElementById("mg-photo-input");
+      const elBtnScan = document.getElementById("mg-btn-scan");
+      const elPreviewBox = document.getElementById("mg-preview-box");
+      const elPreviewImg = document.getElementById("mg-preview-img");
+      const elStatus = document.getElementById("mg-status");
+      const elIdCard = document.getElementById("mg-id-card");
+      const elPlantName = document.getElementById("mg-plant-name");
+      const elPlantMeta = document.getElementById("mg-plant-meta");
+      const elActionsRow = document.getElementById("mg-actions-row");
+      const elDetailBox = document.getElementById("mg-detail-box");
+      const elHistoryList = document.getElementById("mg-history-list");
+
+      function setStatus(msg, show = true) {
+        elStatus.textContent = msg;
+        elStatus.style.display = show ? "block" : "none";
+      }
+
+      function setActionsDisabled(disabled) {
+        document.getElementById("mg-btn-fertilize").disabled = disabled;
+        document.getElementById("mg-btn-care").disabled = disabled;
+        document.getElementById("mg-btn-problems").disabled = disabled;
+      }
+
+      function compressImage(file, maxSide = 800, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > height && width > maxSide) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else if (height >= width && height > maxSide) {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function callPlantAI(mode, payload) {
+        if (!USE_DEMO_MODE && PLANT_API_ENDPOINT) {
+          const res = await fetch(PLANT_API_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode, ...payload })
+          });
+          if (!res.ok) throw new Error("Errore di rete durante l'analisi");
+          return await res.json();
+        }
+
+        await new Promise((r) => setTimeout(r, 450));
+
+        if (mode === "identify") {
+          return {
+            commonName: "Pianta rilevata dalla foto",
+            botanicalName: "Modalità anteprima attiva",
+            confidence: `${state.region} · ${state.season}`
+          };
+        }
+
+        if (mode === "fertilizer") {
+          return {
+            fertilizerType: "Concime bilanciato o specifico per la specie identificata",
+            frequencyDays: 15,
+            scheduleText: `In ${state.season} (${state.region}): ogni 15–20 giorni se la pianta è in fase vegetativa attiva.`,
+            timingNote: "Non concimare su terriccio secco o su pianta appena rinvasata/sofferente."
+          };
+        }
+
+        if (mode === "care") {
+          return {
+            water: "Bagna in profondità quando i primi 2–3 cm di terriccio sono asciutti, senza lasciare ristagni.",
+            light: "Posiziona in luce adeguata alla specie evitando colpi di sole nelle ore più calde.",
+            tips: "Elimina foglie secche o danneggiate e controlla periodicamente germogli e substrato."
+          };
+        }
+
+        if (mode === "problems") {
+          const note = (payload.userNote || "").trim();
+          return {
+            summary: note
+              ? `Dettaglio segnalato ("${note}"): verifica in primo luogo umidità del substrato, luce e presenza di parassiti.`
+              : "Controlla eventuali ristagni idrici, sbalzi termici, carenze nutritive o parassiti sulle foglie.",
+            steps: [
+              "Verifica con un dito l'umidità del terriccio prima di dare altra acqua.",
+              "Controlla la pagina inferiore delle foglie e gli apici vegetativi.",
+              "Rimuovi le parti ingiallite o compromesse con attrezzi puliti."
+            ]
+          };
+        }
+      }
+
+      function loadFertHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_FERT_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderFertHistory() {
+        const items = loadFertHistory().slice(0, 5);
+        if (!items.length) {
+          elHistoryList.innerHTML = "<li>Nessuna concimazione segnata finora.</li>";
+          return;
+        }
+        elHistoryList.innerHTML = items
+          .map(
+            (item) =>
+              `<li><strong>${esc(item.plantName)}</strong> — ${esc(item.dateLabel)} (prossima: ${esc(item.nextDateLabel)})</li>`
+          )
+          .join("");
+      }
+
+      function recordFertilization(plantName, daysInterval = 15) {
+        const now = new Date();
+        const next = new Date(now);
+        next.setDate(next.getDate() + Number(daysInterval || 15));
+
+        const fmt = (d) =>
+          d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+        const entry = {
+          plantName,
+          dateLabel: fmt(now),
+          nextDateLabel: fmt(next)
+        };
+
+        const current = loadFertHistory();
+        current.unshift(entry);
+        localStorage.setItem(STORAGE_FERT_KEY, JSON.stringify(current));
+        renderFertHistory();
+
+        addLog(`Concimato: ${plantName} (prossima tra ~${daysInterval}g · ${entry.nextDateLabel})`);
+        save();
+        renderLogs();
+
+        return entry;
+      }
+
+      elBtnScan.addEventListener("click", () => elInput.click());
+
+      elInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        try {
+          elBtnScan.disabled = true;
+          setActionsDisabled(true);
+          elDetailBox.style.display = "none";
+          elIdCard.style.display = "none";
+          elActionsRow.style.display = "none";
+
+          setStatus("Preparo la foto e riconosco la pianta...");
+          const compressed = await compressImage(file);
+          scanState.imageDataUrl = compressed;
+          elPreviewImg.src = compressed;
+          elPreviewBox.style.display = "block";
+
+          const idRes = await callPlantAI("identify", { imageDataUrl: compressed });
+          scanState.plantName = idRes.commonName || "Pianta non identificata";
+          scanState.botanicalName = idRes.botanicalName || "";
+          scanState.confidence = idRes.confidence || "";
+
+          elPlantName.textContent = scanState.plantName;
+          elPlantMeta.textContent = [scanState.botanicalName, scanState.confidence].filter(Boolean).join(" · ");
+          elIdCard.style.display = "block";
+          elActionsRow.style.display = "flex";
+          setActionsDisabled(false);
+          setStatus("Pianta identificata. Scegli un'azione qui sotto.", true);
+        } catch (err) {
+          setStatus("Non sono riuscito a leggere la foto. Riprova.", true);
+        } finally {
+          elBtnScan.disabled = false;
+          elInput.value = "";
+        }
+      });
+
+      document.getElementById("mg-btn-fertilize").addEventListener("click", async () => {
+        if (!scanState.plantName) return;
+        setStatus("Carico le indicazioni di concimazione...", true);
+        const data = await callPlantAI("fertilizer", {
+          plantName: scanState.plantName,
+          botanicalName: scanState.botanicalName
+        });
+        setStatus("", false);
+
+        elDetailBox.style.display = "block";
+        elDetailBox.innerHTML = `
+          <h4 class="mg-detail-title">🧪 Concimazione — ${esc(scanState.plantName)}</h4>
+          <p style="margin:6px 0;"><strong>Concime consigliato:</strong> ${esc(data.fertilizerType)}</p>
+          <p style="margin:6px 0;"><strong>Quando e ogni quanto:</strong> ${esc(data.scheduleText)}</p>
+          <p style="margin:6px 0;"><strong>Attenzione:</strong> ${esc(data.timingNote)}</p>
+          <button type="button" id="mg-btn-mark-fert" class="pro-btn mg-btn-full" style="margin-top:8px;">
+            Segna concimazione oggi (prossima tra ${Number(data.frequencyDays || 15)} gg)
+          </button>
+          <div id="mg-fert-confirm" style="margin-top:8px;font-weight:600;"></div>
+        `;
+
+        document.getElementById("mg-btn-mark-fert").addEventListener("click", () => {
+          const saved = recordFertilization(scanState.plantName, data.frequencyDays || 15);
+          document.getElementById("mg-fert-confirm").textContent =
+            `Concimazione registrata il ${saved.dateLabel}. Prossima indicativa: ${saved.nextDateLabel}.`;
+          showToast("Concimazione salvata nel diario");
+        });
+      });
+
+      document.getElementById("mg-btn-care").addEventListener("click", async () => {
+        if (!scanState.plantName) return;
+        setStatus("Carico le cure da fare...", true);
+        const data = await callPlantAI("care", {
+          plantName: scanState.plantName,
+          botanicalName: scanState.botanicalName
+        });
+        setStatus("", false);
+
+        elDetailBox.style.display = "block";
+        elDetailBox.innerHTML = `
+          <h4 class="mg-detail-title">🌿 Cure da fare — ${esc(scanState.plantName)}</h4>
+          <p style="margin:6px 0;"><strong>Acqua:</strong> ${esc(data.water)}</p>
+          <p style="margin:6px 0;"><strong>Luce:</strong> ${esc(data.light)}</p>
+          <p style="margin:6px 0;"><strong>Cura pratica:</strong> ${esc(data.tips)}</p>
+        `;
+      });
+
+      document.getElementById("mg-btn-problems").addEventListener("click", async () => {
+        if (!scanState.plantName) return;
+        setStatus("Analizzo i possibili problemi sulla foto...", true);
+        const data = await callPlantAI("problems", {
+          plantName: scanState.plantName,
+          imageDataUrl: scanState.imageDataUrl,
+          userNote: ""
+        });
+        setStatus("", false);
+
+        elDetailBox.style.display = "block";
+        elDetailBox.innerHTML = `
+          <h4 class="mg-detail-title">🩺 Che problema ha? — ${esc(scanState.plantName)}</h4>
+          <p id="mg-prob-summary" style="margin:6px 0;">${esc(data.summary)}</p>
+          <ul id="mg-prob-steps" style="margin:6px 0;padding-left:18px;">${data.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+          <label for="mg-prob-note">Nota sintomo (es. foglie gialle, macchie, punte secche):</label>
+          <input type="text" id="mg-prob-note" placeholder="Scrivi un dettaglio e aggiorna..." />
+          <button type="button" id="mg-btn-recheck-prob" class="small" style="margin-top:8px;">
+            Aggiorna analisi problema
+          </button>
+        `;
+
+        document.getElementById("mg-btn-recheck-prob").addEventListener("click", async () => {
+          const noteVal = document.getElementById("mg-prob-note").value;
+          const updated = await callPlantAI("problems", {
+            plantName: scanState.plantName,
+            imageDataUrl: scanState.imageDataUrl,
+            userNote: noteVal
+          });
+          document.getElementById("mg-prob-summary").textContent = updated.summary;
+          document.getElementById("mg-prob-steps").innerHTML = updated.steps
+            .map((s) => `<li>${esc(s)}</li>`)
+            .join("");
+        });
+      });
+
+      renderFertHistory();
+    })();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+    }
+
+    syncAllPlants();
+    renderAll();
+  </script>
+</body>
+</html>
