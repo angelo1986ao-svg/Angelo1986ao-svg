@@ -880,8 +880,11 @@
 
     /* MODULO SCANSIONE PIANTA (IDENTIFICAZIONE + 3 PULSANTI SEPARATI) */
     (() => {
-      const USE_DEMO_MODE = true;
-      const PLANT_API_ENDPOINT = "";
+      // Inserisci la tua chiave Gemini tra le virgolette e metti USE_GEMINI_DIRECT = true per il test.
+      // Prima di pubblicare l'app a terzi, meglio spostare la chiamata su un endpoint backend tuo.
+      const GEMINI_API_KEY = "";
+      const USE_GEMINI_DIRECT = false;
+      const GEMINI_MODEL = "gemini-2.5-flash";
       const STORAGE_FERT_KEY = "il_mio_giardino_concimazioni_v1";
 
       const scanState = {
@@ -943,15 +946,93 @@
         });
       }
 
-      async function callPlantAI(mode, payload) {
-        if (!USE_DEMO_MODE && PLANT_API_ENDPOINT) {
-          const res = await fetch(PLANT_API_ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode, ...payload })
+      function parseDataUrl(dataUrl) {
+        const match = String(dataUrl || "").match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (!match) return null;
+        return { mimeType: match[1], base64Data: match[2] };
+      }
+
+      function extractJsonObject(rawText) {
+        const cleaned = String(rawText || "")
+          .replace(/```json\s*/gi, "")
+          .replace(/```/g, "")
+          .trim();
+        const start = cleaned.indexOf("{");
+        const end = cleaned.lastIndexOf("}");
+        if (start === -1 || end === -1) return null;
+        return JSON.parse(cleaned.slice(start, end + 1));
+      }
+
+      async function callGemini(promptText, imageDataUrl = "") {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+        const parts = [];
+        const parsedImg = imageDataUrl ? parseDataUrl(imageDataUrl) : null;
+        if (parsedImg) {
+          parts.push({
+            inline_data: {
+              mime_type: parsedImg.mimeType,
+              data: parsedImg.base64Data
+            }
           });
-          if (!res.ok) throw new Error("Errore di rete durante l'analisi");
-          return await res.json();
+        }
+        parts.push({ text: promptText });
+
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts }]
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Errore API (${response.status})`);
+        }
+
+        const json = await response.json();
+        const text =
+          json?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("") || "";
+        return text;
+      }
+
+      async function callPlantAI(mode, payload) {
+        if (USE_GEMINI_DIRECT && GEMINI_API_KEY) {
+          if (mode === "identify") {
+            const prompt = `Osserva la foto della pianta e rispondi SOLO in JSON valido (senza markdown), in italiano, con questo formato esatto:
+{"commonName":"Nome comune della pianta","botanicalName":"Nome botanico se noto","confidence":"Alta o Media o Bassa"}`;
+            const raw = await callGemini(prompt, payload.imageDataUrl);
+            const parsed = extractJsonObject(raw);
+            if (parsed?.commonName) return parsed;
+            return {
+              commonName: raw.trim().slice(0, 80) || "Pianta non identificata",
+              botanicalName: "",
+              confidence: ""
+            };
+          }
+
+          if (mode === "fertilizer") {
+            const prompt = `Per la pianta "${payload.plantName}" (${payload.botanicalName || "specie non specificata"}), in stagione ${state.season} e zona ${state.region}, rispondi SOLO in JSON valido (senza markdown), in italiano:
+{"fertilizerType":"Tipo di concime consigliato","frequencyDays":15,"scheduleText":"Quando e ogni quanto concimare","timingNote":"Avvertenza su quando evitare di concimare"}`;
+            const raw = await callGemini(prompt);
+            return extractJsonObject(raw);
+          }
+
+          if (mode === "care") {
+            const prompt = `Per la pianta "${payload.plantName}" (${payload.botanicalName || "specie non specificata"}), in stagione ${state.season} e zona ${state.region}, rispondi SOLO in JSON valido (senza markdown), in italiano:
+{"water":"Indicazioni su acqua e irrigazione","light":"Indicazioni su luce ed esposizione","tips":"Cura pratica da fare"}`;
+            const raw = await callGemini(prompt);
+            return extractJsonObject(raw);
+          }
+
+          if (mode === "problems") {
+            const note = (payload.userNote || "").trim();
+            const prompt = `Analizza eventuali problemi della pianta "${payload.plantName}" osservando la foto allegata${note ? ` e tenendo conto di questa nota dell'utente: "${note}"` : ""}. Rispondi SOLO in JSON valido (senza markdown), in italiano:
+{"summary":"Sintesi chiara dei possibili problemi","steps":["Azione 1","Azione 2","Azione 3"]}`;
+            const raw = await callGemini(prompt, payload.imageDataUrl);
+            return extractJsonObject(raw);
+          }
         }
 
         await new Promise((r) => setTimeout(r, 450));
@@ -959,7 +1040,7 @@
         if (mode === "identify") {
           return {
             commonName: "Pianta rilevata dalla foto",
-            botanicalName: "Modalità anteprima attiva",
+            botanicalName: "Inserisci GEMINI_API_KEY per il nome reale",
             confidence: `${state.region} · ${state.season}`
           };
         }
@@ -1075,7 +1156,7 @@
           setActionsDisabled(false);
           setStatus("Pianta identificata. Scegli un'azione qui sotto.", true);
         } catch (err) {
-          setStatus("Non sono riuscito a leggere la foto. Riprova.", true);
+          setStatus("Non sono riuscito a completare il riconoscimento. Controlla la connessione o la chiave API.", true);
         } finally {
           elBtnScan.disabled = false;
           elInput.value = "";
@@ -1084,85 +1165,97 @@
 
       document.getElementById("mg-btn-fertilize").addEventListener("click", async () => {
         if (!scanState.plantName) return;
-        setStatus("Carico le indicazioni di concimazione...", true);
-        const data = await callPlantAI("fertilizer", {
-          plantName: scanState.plantName,
-          botanicalName: scanState.botanicalName
-        });
-        setStatus("", false);
+        try {
+          setStatus("Carico le indicazioni di concimazione...", true);
+          const data = await callPlantAI("fertilizer", {
+            plantName: scanState.plantName,
+            botanicalName: scanState.botanicalName
+          });
+          setStatus("", false);
 
-        elDetailBox.style.display = "block";
-        elDetailBox.innerHTML = `
-          <h4 class="mg-detail-title">🧪 Concimazione — ${esc(scanState.plantName)}</h4>
-          <p style="margin:6px 0;"><strong>Concime consigliato:</strong> ${esc(data.fertilizerType)}</p>
-          <p style="margin:6px 0;"><strong>Quando e ogni quanto:</strong> ${esc(data.scheduleText)}</p>
-          <p style="margin:6px 0;"><strong>Attenzione:</strong> ${esc(data.timingNote)}</p>
-          <button type="button" id="mg-btn-mark-fert" class="pro-btn mg-btn-full" style="margin-top:8px;">
-            Segna concimazione oggi (prossima tra ${Number(data.frequencyDays || 15)} gg)
-          </button>
-          <div id="mg-fert-confirm" style="margin-top:8px;font-weight:600;"></div>
-        `;
+          elDetailBox.style.display = "block";
+          elDetailBox.innerHTML = `
+            <h4 class="mg-detail-title">🧪 Concimazione — ${esc(scanState.plantName)}</h4>
+            <p style="margin:6px 0;"><strong>Concime consigliato:</strong> ${esc(data.fertilizerType)}</p>
+            <p style="margin:6px 0;"><strong>Quando e ogni quanto:</strong> ${esc(data.scheduleText)}</p>
+            <p style="margin:6px 0;"><strong>Attenzione:</strong> ${esc(data.timingNote)}</p>
+            <button type="button" id="mg-btn-mark-fert" class="pro-btn mg-btn-full" style="margin-top:8px;">
+              Segna concimazione oggi (prossima tra ${Number(data.frequencyDays || 15)} gg)
+            </button>
+            <div id="mg-fert-confirm" style="margin-top:8px;font-weight:600;"></div>
+          `;
 
-        document.getElementById("mg-btn-mark-fert").addEventListener("click", () => {
-          const saved = recordFertilization(scanState.plantName, data.frequencyDays || 15);
-          document.getElementById("mg-fert-confirm").textContent =
-            `Concimazione registrata il ${saved.dateLabel}. Prossima indicativa: ${saved.nextDateLabel}.`;
-          showToast("Concimazione salvata nel diario");
-        });
+          document.getElementById("mg-btn-mark-fert").addEventListener("click", () => {
+            const saved = recordFertilization(scanState.plantName, data.frequencyDays || 15);
+            document.getElementById("mg-fert-confirm").textContent =
+              `Concimazione registrata il ${saved.dateLabel}. Prossima indicativa: ${saved.nextDateLabel}.`;
+            showToast("Concimazione salvata nel diario");
+          });
+        } catch (err) {
+          setStatus("Errore nel caricare le indicazioni di concimazione.", true);
+        }
       });
 
       document.getElementById("mg-btn-care").addEventListener("click", async () => {
         if (!scanState.plantName) return;
-        setStatus("Carico le cure da fare...", true);
-        const data = await callPlantAI("care", {
-          plantName: scanState.plantName,
-          botanicalName: scanState.botanicalName
-        });
-        setStatus("", false);
+        try {
+          setStatus("Carico le cure da fare...", true);
+          const data = await callPlantAI("care", {
+            plantName: scanState.plantName,
+            botanicalName: scanState.botanicalName
+          });
+          setStatus("", false);
 
-        elDetailBox.style.display = "block";
-        elDetailBox.innerHTML = `
-          <h4 class="mg-detail-title">🌿 Cure da fare — ${esc(scanState.plantName)}</h4>
-          <p style="margin:6px 0;"><strong>Acqua:</strong> ${esc(data.water)}</p>
-          <p style="margin:6px 0;"><strong>Luce:</strong> ${esc(data.light)}</p>
-          <p style="margin:6px 0;"><strong>Cura pratica:</strong> ${esc(data.tips)}</p>
-        `;
+          elDetailBox.style.display = "block";
+          elDetailBox.innerHTML = `
+            <h4 class="mg-detail-title">🌿 Cure da fare — ${esc(scanState.plantName)}</h4>
+            <p style="margin:6px 0;"><strong>Acqua:</strong> ${esc(data.water)}</p>
+            <p style="margin:6px 0;"><strong>Luce:</strong> ${esc(data.light)}</p>
+            <p style="margin:6px 0;"><strong>Cura pratica:</strong> ${esc(data.tips)}</p>
+          `;
+        } catch (err) {
+          setStatus("Errore nel caricare le cure della pianta.", true);
+        }
       });
 
       document.getElementById("mg-btn-problems").addEventListener("click", async () => {
         if (!scanState.plantName) return;
-        setStatus("Analizzo i possibili problemi sulla foto...", true);
-        const data = await callPlantAI("problems", {
-          plantName: scanState.plantName,
-          imageDataUrl: scanState.imageDataUrl,
-          userNote: ""
-        });
-        setStatus("", false);
-
-        elDetailBox.style.display = "block";
-        elDetailBox.innerHTML = `
-          <h4 class="mg-detail-title">🩺 Che problema ha? — ${esc(scanState.plantName)}</h4>
-          <p id="mg-prob-summary" style="margin:6px 0;">${esc(data.summary)}</p>
-          <ul id="mg-prob-steps" style="margin:6px 0;padding-left:18px;">${data.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
-          <label for="mg-prob-note">Nota sintomo (es. foglie gialle, macchie, punte secche):</label>
-          <input type="text" id="mg-prob-note" placeholder="Scrivi un dettaglio e aggiorna..." />
-          <button type="button" id="mg-btn-recheck-prob" class="small" style="margin-top:8px;">
-            Aggiorna analisi problema
-          </button>
-        `;
-
-        document.getElementById("mg-btn-recheck-prob").addEventListener("click", async () => {
-          const noteVal = document.getElementById("mg-prob-note").value;
-          const updated = await callPlantAI("problems", {
+        try {
+          setStatus("Analizzo i possibili problemi sulla foto...", true);
+          const data = await callPlantAI("problems", {
             plantName: scanState.plantName,
             imageDataUrl: scanState.imageDataUrl,
-            userNote: noteVal
+            userNote: ""
           });
-          document.getElementById("mg-prob-summary").textContent = updated.summary;
-          document.getElementById("mg-prob-steps").innerHTML = updated.steps
-            .map((s) => `<li>${esc(s)}</li>`)
-            .join("");
-        });
+          setStatus("", false);
+
+          elDetailBox.style.display = "block";
+          elDetailBox.innerHTML = `
+            <h4 class="mg-detail-title">🩺 Che problema ha? — ${esc(scanState.plantName)}</h4>
+            <p id="mg-prob-summary" style="margin:6px 0;">${esc(data.summary)}</p>
+            <ul id="mg-prob-steps" style="margin:6px 0;padding-left:18px;">${(data.steps || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+            <label for="mg-prob-note">Nota sintomo (es. foglie gialle, macchie, punte secche):</label>
+            <input type="text" id="mg-prob-note" placeholder="Scrivi un dettaglio e aggiorna..." />
+            <button type="button" id="mg-btn-recheck-prob" class="small" style="margin-top:8px;">
+              Aggiorna analisi problema
+            </button>
+          `;
+
+          document.getElementById("mg-btn-recheck-prob").addEventListener("click", async () => {
+            const noteVal = document.getElementById("mg-prob-note").value;
+            const updated = await callPlantAI("problems", {
+              plantName: scanState.plantName,
+              imageDataUrl: scanState.imageDataUrl,
+              userNote: noteVal
+            });
+            document.getElementById("mg-prob-summary").textContent = updated.summary;
+            document.getElementById("mg-prob-steps").innerHTML = (updated.steps || [])
+              .map((s) => `<li>${esc(s)}</li>`)
+              .join("");
+          });
+        } catch (err) {
+          setStatus("Errore durante l'analisi dei problemi.", true);
+        }
       });
 
       renderFertHistory();
