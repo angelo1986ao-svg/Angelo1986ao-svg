@@ -1001,16 +1001,7 @@
   return text;
 }
 
-          throw new Error(`Errore API (${response.status})`);
-        }
-
-        const json = await response.json();
-        const text =
-          json?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || "")
-            .join("") || "";
-        return text;
-      }
+          
 
       async function callPlantAI(mode, payload) {
         if (USE_GEMINI_DIRECT && GEMINI_API_KEY) {
